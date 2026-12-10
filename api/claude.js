@@ -14,7 +14,11 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { mode = 'concierge', messages = [], context = {} } = req.body || {};
+    const rawBody = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const { mode = 'concierge', messages = [], context = {} } = rawBody;
+    const cleanMessages = (Array.isArray(messages) ? messages : [])
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim() && !m.content.startsWith('⚠️'))
+      .slice(-10);
 
     const pupsSummary = Array.isArray(context.pups)
       ? context.pups.map((p) => `- ${p.name} (${p.sex} ${p.breed}, ${p.color}, $${p.price}, Status: ${p.status}, Go-home: ${p.goHomeDisplay})`).join('\n')
@@ -50,9 +54,9 @@ Answer customer questions and comments warmly, accurately, and concisely. Always
       },
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5',
-        max_tokens: 600,
+        max_tokens: 1024,
         system: systemPrompt,
-        messages: messages.slice(-10)
+        messages: cleanMessages
       })
     });
 
@@ -61,7 +65,15 @@ Answer customer questions and comments warmly, accurately, and concisely. Always
       return res.status(response.status).json({ error: data.error?.message || 'Anthropic API error' });
     }
 
-    const reply = data.content?.map((c) => c.text).join('') || 'How can I help you with a Fire Exotics puppy today?';
+    const reply = (data.content || [])
+      .filter((c) => c && c.type === 'text' && c.text)
+      .map((c) => c.text)
+      .join('\n')
+      .trim();
+
+    if (!reply) {
+      return res.status(500).json({ error: `Empty response from model (${data.model || 'unknown'}): ${JSON.stringify(data).slice(0, 180)}` });
+    }
     return res.status(200).json({ reply });
   } catch (err) {
     return res.status(500).json({ error: err.message || 'Server error' });

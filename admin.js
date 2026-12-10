@@ -790,6 +790,7 @@
     copilotMsgs.push({ role: 'user', content: text });
     renderAdminCopilot(document.getElementById('admin-body'));
 
+    const cleanHistory = copilotMsgs.filter((m) => !String(m.content || '').startsWith('⚠️'));
     try {
       const a = computeAnalytics();
       const pups = window.FIRE_STORE.getState().pups;
@@ -798,7 +799,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: 'admin_copilot',
-          messages: copilotMsgs,
+          messages: cleanHistory,
           context: {
             pups,
             analyticsSummary: {
