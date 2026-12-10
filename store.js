@@ -30,8 +30,12 @@
 
   const defaultSettings = {
     depositAmount: 500,
+    vipDiscountDeposit: 400,
+    vipMonthlyPrice: 2,
     starterKitPrice: 125,
-    vipPassPrice: 250,
+    kennelCamActive: false,
+    kennelCamUrl: '',
+    studWindows: ['Dec 12 – Dec 22, 2026', 'Jan 4 – Jan 18, 2027', 'Feb 1 – Feb 14, 2027'],
     cashApp: '$FireExoticsNC',
     venmo: '@FireExoticsNC',
     zelle: 'payments@fireexotic.com',

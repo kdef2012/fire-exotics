@@ -388,6 +388,23 @@ window.FIRE_DATA.US_STATES = [
   'NC','GA','SC','VA','TX','FL','NY','TN','MD','PA','OH','CA','NJ','IL','AL','LA','MI','AZ','CO','WA'
 ];
 
+window.FIRE_DATA.GO_HOME_KITS = [
+  { id: 'none', name: 'Puppy Only (No Kit)', price: 0, desc: 'Standard vet records, shot card & purchase agreement.' },
+  { id: 'spark', name: '🔥 Starter Spark Kit (Printful)', price: 95, desc: 'Fire Exotics embroidered collar & leash, mom-scent blanket & transition food pack.' },
+  { id: 'blaze', name: '👑 Blaze Deluxe Kit (Printful)', price: 145, desc: 'Everything in Spark + custom Fire Exotics bandana/hoodie, Nutri-Cal, probiotics & travel mat.' },
+  { id: 'inferno', name: '💎 VIP Inferno Crate Bundle', price: 225, desc: 'Everything in Deluxe + engraved stainless bowls, orthopedic bed & 30-day supplement pack.' }
+];
+
+window.FIRE_DATA.DELIVERY_ROUTES = [
+  { id: 'ws-pickup', city: 'Winston-Salem, NC (HQ)', code: 'GSO', x: 76, y: 54, type: 'In-Person Pickup', corridor: 'Winston-Salem Meetup', eta: 'Same Day', cost: 0 },
+  { id: 'atl', city: 'Atlanta, GA', code: 'ATL', x: 70, y: 65, type: 'I-85 Ground / Nanny', corridor: 'I-85 South Corridor', eta: '4.5 hrs drive', cost: 225 },
+  { id: 'dc-nyc', city: 'NYC / Newark / DC', code: 'EWR', x: 84, y: 34, type: 'I-95 / Flight Nanny', corridor: 'I-95 North / GSO → EWR', eta: '1.5 hr flight / 7h drive', cost: 450 },
+  { id: 'mia', city: 'Miami / South FL', code: 'MIA', x: 80, y: 86, type: 'In-Cabin Flight Nanny', corridor: 'CLT → MIA Direct', eta: '2 hr flight', cost: 595 },
+  { id: 'ord', city: 'Chicago, IL', code: 'ORD', x: 60, y: 33, type: 'In-Cabin Flight Nanny', corridor: 'GSO → ORD Direct', eta: '2 hr flight', cost: 575 },
+  { id: 'dal', city: 'Dallas / Houston, TX', code: 'DFW', x: 48, y: 69, type: 'In-Cabin Flight Nanny', corridor: 'CLT → DFW Direct', eta: '2.5 hr flight', cost: 650 },
+  { id: 'lax', city: 'Los Angeles, CA', code: 'LAX', x: 14, y: 56, type: 'In-Cabin Flight Nanny', corridor: 'CLT → LAX Direct', eta: '5 hr flight', cost: 750 }
+];
+
 // Realistic historical kennel baseline so Analytics Portal is immediately rich & actionable
 window.FIRE_DATA.SEED_TELEMETRY = {
   monthly: [

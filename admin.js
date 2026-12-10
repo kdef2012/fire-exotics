@@ -63,6 +63,7 @@
     const body = document.getElementById('admin-body');
     if (activeAdminTab === 'analytics') renderAnalytics(body);
     else if (activeAdminTab === 'pups') renderAdminPups(body);
+    else if (activeAdminTab === 'portal') renderAdminBuyerPortal(body);
     else if (activeAdminTab === 'orders') renderAdminOrders(body);
     else if (activeAdminTab === 'kennel') renderAdminKennel(body);
     else if (activeAdminTab === 'copilot') renderAdminCopilot(body);
@@ -389,6 +390,7 @@
               </select>
             </div>
             <div class="form-field"><label>Traits (comma separated)</label><input id="ap-traits" class="input-dark" value="${editing ? editing.traits.join(', ') : 'Vet Checked, Thick Bone, Family Raised'}" /></div>
+            <div class="form-field full"><label>Hover Loop Video URL (.mp4 / .webm — optional)</label><input id="ap-video" class="input-dark" value="${editing?.videoUrl || ''}" placeholder="https://.../pup-clip.mp4" /></div>
             <div class="form-field full"><label>Bio / Description</label><textarea id="ap-bio" rows="3" class="textarea-dark" required>${editing ? editing.bio : ''}</textarea></div>
             <div class="form-field full">
               <label>Upload Puppy Pictures (Add 1 or more)</label>
@@ -487,6 +489,7 @@
       status: document.getElementById('ap-status').value,
       image: gallery[0],
       gallery,
+      videoUrl: document.getElementById('ap-video').value.trim(),
       tagline: document.getElementById('ap-bio').value.trim().slice(0, 65) + '...',
       bio: document.getElementById('ap-bio').value.trim(),
       traits: document.getElementById('ap-traits').value.split(',').map((s) => s.trim()).filter(Boolean)
@@ -600,6 +603,28 @@
         </form>
       </div>
 
+      <form class="admin-panel" style="margin-bottom:1rem;" onsubmit="saveKennelCamAndWindows(event)">
+        <h4>🎥 Fire Kennel Cam &amp; Stud Heat-Cycle Windows</h4>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Fire Kennel Cam Status</label>
+            <select id="kc-active" class="select-dark">
+              <option value="false" ${!s.kennelCamActive ? 'selected' : ''}>Offline (Standby Mode)</option>
+              <option value="true" ${s.kennelCamActive ? 'selected' : ''}>LIVE / Active on Site</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Stream / Video Embed URL (optional)</label>
+            <input id="kc-url" class="input-dark" value="${s.kennelCamUrl || ''}" placeholder="https://www.youtube.com/embed/..." />
+          </div>
+          <div class="form-field full">
+            <label>Stud Open Collection / Heat-Cycle Windows (comma separated)</label>
+            <input id="kc-windows" class="input-dark" value="${(s.studWindows || []).join(', ')}" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-fire btn-sm">Save Cam &amp; Stud Dates</button>
+      </form>
+
       <div class="admin-charts-grid">
         <form class="admin-panel" onsubmit="saveKennelSettings(event)">
           <h4>⚙️ Payment Handles &amp; Pricing Settings</h4>
@@ -658,6 +683,71 @@
     const url = document.getElementById('sb-url').value.trim();
     const key = document.getElementById('sb-key').value.trim();
     window.FIRE_SUPABASE.saveConfig(url, key);
+  };
+
+  window.saveKennelCamAndWindows = function (e) {
+    e.preventDefault();
+    window.FIRE_STORE.updateSettings({
+      kennelCamActive: document.getElementById('kc-active').value === 'true',
+      kennelCamUrl: document.getElementById('kc-url').value.trim(),
+      studWindows: document.getElementById('kc-windows').value.split(',').map((s) => s.trim()).filter(Boolean)
+    });
+    alert('Fire Kennel Cam & Stud Windows updated!');
+  };
+
+  // --- 4B. DEDICATED BUYER PORTAL MANAGER TAB ---
+  function renderAdminBuyerPortal(container) {
+    const orders = window.FIRE_STORE.getState().orders;
+    container.innerHTML = `
+      <div class="admin-toolbar">
+        <div>
+          <h3>🐾 Buyer Portal Manager ("My Fire Exotics Pup")</h3>
+          <p style="font-size:0.84rem;color:var(--text-muted);">Post weekly weight/shot milestones &amp; balance updates directly to each buyer's portal.</p>
+        </div>
+      </div>
+      <div style="display:grid;gap:1rem;">
+        ${orders.map((o) => `
+          <div class="admin-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.6rem;">
+              <div><strong>${o.itemName}</strong> (${o.breed}) — <code>${o.refId}</code> • Buyer: <strong>${o.buyerName}</strong></div>
+              <span class="trait-tag">Paid ${fmtMoney(o.amountPaid)} / ${fmtMoney(o.totalPrice)} • Bal: ${fmtMoney(o.balanceDue)}</span>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+              <input id="pm-title-${o.refId}" class="input-dark" placeholder="Milestone title (e.g. Week 6 Shots & 5.2 lbs)" style="flex:1;min-width:200px;" />
+              <input id="pm-note-${o.refId}" class="input-dark" placeholder="Details for buyer..." style="flex:1.5;min-width:220px;" />
+              <button type="button" class="btn btn-fire btn-sm" onclick="postPortalMilestone('${o.refId}')">+ Post to Buyer Portal</button>
+              ${o.balanceDue > 0 ? `<button type="button" class="btn btn-outline-fire btn-sm" onclick="recordPortalPay('${o.refId}')">Record $500 Pay</button>` : ''}
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-muted);">
+              Latest milestones: ${(o.milestones || []).map((m) => `<span class="trait-tag">${m.date}: ${m.title}</span>`).join(' ')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  window.postPortalMilestone = function (refId) {
+    const title = document.getElementById(`pm-title-${refId}`).value.trim();
+    const note = document.getElementById(`pm-note-${refId}`).value.trim();
+    if (!title) return;
+    const o = window.FIRE_STORE.findOrder(refId);
+    if (!o) return;
+    const milestones = [...(o.milestones || []), { date: new Date().toISOString().slice(0, 10), title, note }];
+    window.FIRE_STORE.updateOrder(refId, { milestones });
+    renderAdminBuyerPortal(document.getElementById('admin-body'));
+  };
+
+  window.recordPortalPay = function (refId) {
+    const o = window.FIRE_STORE.findOrder(refId);
+    if (!o || o.balanceDue <= 0) return;
+    const pay = Math.min(500, o.balanceDue);
+    window.FIRE_STORE.updateOrder(refId, {
+      amountPaid: o.amountPaid + pay,
+      balanceDue: o.balanceDue - pay,
+      status: o.balanceDue - pay === 0 ? 'Paid in Full' : 'Milestone Payment Recorded'
+    });
+    renderAdminBuyerPortal(document.getElementById('admin-body'));
   };
 
   // --- 5. CLAUDE DAY-TO-DAY ADMIN COPILOT ---

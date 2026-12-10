@@ -166,12 +166,14 @@
       const isRes = reservedPupIds.has(p.id) || p.status === 'Deposit Placed';
       const photoCount = (p.gallery || [p.image]).length;
       return `
-        <article class="pup-card">
+        <article class="pup-card" ${p.videoUrl ? `onmouseenter="this.querySelector('video')?.play()" onmouseleave="const v=this.querySelector('video');if(v){v.pause();v.currentTime=0;}"` : ''}>
           <div class="pup-img-wrap">
             <img src="${p.image}" alt="${p.name} — ${p.breed}" loading="lazy" />
+            ${p.videoUrl ? `<video src="${p.videoUrl}" muted loop playsinline preload="none" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 0.25s;" onplaying="this.style.opacity=1" onpause="this.style.opacity=0"></video>` : ''}
             <span class="pup-status-badge ${isRes ? 'reserved' : ''}">
               ${isRes ? 'Deposit Placed' : p.status}
             </span>
+            ${p.videoUrl ? `<span class="pup-photo-count" style="right:auto;left:0.85rem;top:2.8rem;">▶ Clip</span>` : ''}
             ${photoCount > 1 ? `<span class="pup-photo-count">📷 ${photoCount}</span>` : ''}
             <span class="pup-price-badge">${fmtMoney(p.price)}</span>
           </div>
@@ -224,7 +226,9 @@
 
   // --- 3. Render Stud + Progesterone Booking Calendar (Feature 9) ---
   function renderStuds() {
-    const s = STORE.getState().studs[0];
+    const state = STORE.getState();
+    const s = state.studs[0];
+    const windows = state.settings.studWindows || ['Dec 12 – Dec 22, 2026', 'Jan 4 – Jan 18, 2027'];
     document.getElementById('stud-container').innerHTML = `
       <div class="stud-img-box">
         <img src="${s.image}" alt="${s.name} — ${s.subtitle}" />
@@ -251,15 +255,21 @@
         <div class="summary-box" style="margin-top:1rem;">
           <span class="eyebrow">Breeder-to-Breeder Booking &amp; Progesterone Timing</span>
           <div class="form-grid" style="margin:0.5rem 0;">
+            <div class="form-field full">
+              <label for="stud-open-window">Available Stud Collection Windows (Set by Kennel)</label>
+              <select id="stud-open-window" class="select-dark">
+                ${windows.map((w) => `<option value="${w}">${w} — Open</option>`).join('')}
+              </select>
+            </div>
             <div class="form-field">
-              <label for="stud-heat-date">Female Heat Start / Target Ovulation</label>
+              <label for="stud-heat-date">Female Heat Day 1</label>
               <input type="date" id="stud-heat-date" class="input-dark" onchange="updateProgesteroneWindow()" />
             </div>
             <div class="form-field">
               <label for="stud-service-type">Breeding Method</label>
               <select id="stud-service-type" class="select-dark" onchange="updateProgesteroneWindow()">
-                <option value="Winston-Salem AI">Winston-Salem, NC In-Person AI ($0 ship)</option>
-                <option value="Overnight Chilled Shipping">Overnight Chilled Shipping (+$175 est.)</option>
+                <option value="Winston-Salem AI">Winston-Salem AI ($0 ship)</option>
+                <option value="Overnight Chilled Shipping">Overnight Chilled (+$175 est.)</option>
               </select>
             </div>
           </div>
@@ -269,7 +279,7 @@
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:1rem;">
-          <button type="button" class="btn btn-fire" onclick="openStudCheckout('${s.id}')">Lock In ${s.name} (${fmtMoney(s.lockInFee)} Deposit) 🔥</button>
+          <button type="button" class="btn btn-fire" onclick="openStudCheckout('${s.id}')">Book a Date with Destiny (${fmtMoney(s.lockInFee)} Lock-In) 🔥</button>
           <button type="button" class="btn btn-outline-fire" onclick="openFaceTimeModal(null, 'Stud Service: TANTRUM')">Inquire Pedigree &amp; Shipping</button>
         </div>
       </div>
@@ -433,7 +443,19 @@
     });
   });
 
-  // --- 6. Checkout / Deposit Modal (Features 1 & 10) ---
+  // --- 6. Checkout / Deposit Modal (Features 1, 6, 10) ---
+  function populateCheckoutSelects() {
+    const kitSel = document.getElementById('co-kit-select');
+    if (kitSel) {
+      kitSel.innerHTML = DATA.GO_HOME_KITS.map((k) => `<option value="${k.id}">${k.name} (${k.price ? '+' + fmtMoney(k.price) : '$0'})</option>`).join('');
+    }
+    const delSel = document.getElementById('co-delivery');
+    if (delSel) {
+      delSel.innerHTML = DATA.DELIVERY_ROUTES.map((r) => `<option value="${r.id}">${r.city} — ${r.type} (${r.cost ? '+' + fmtMoney(r.cost) : '$0'})</option>`).join('');
+      if (window.PREFILL_DELIVERY) delSel.value = window.PREFILL_DELIVERY;
+    }
+  }
+
   window.openPupCheckout = function (id) {
     const pup = STORE.getState().pups.find((p) => p.id === id);
     if (!pup) return;
@@ -443,25 +465,41 @@
     document.getElementById('checkout-subtitle').textContent = `${pup.sex} ${pup.breed} • ${pup.color} • Go-Home: ${pup.goHomeDisplay}`;
     document.getElementById('checkout-form-view').style.display = 'block';
     document.getElementById('checkout-receipt-view').style.display = 'none';
-    document.getElementById('co-starter-kit-wrap').style.display = 'flex';
-    document.getElementById('co-starter-kit').checked = false;
+    document.getElementById('co-kit-wrap').style.display = 'flex';
+    populateCheckoutSelects();
     refreshCheckoutSummary();
     openModal('checkout-modal');
+    setTimeout(() => window.initSignaturePad && window.initSignaturePad(), 60);
+  };
+
+  window.openCustomReservation = function (customItem) {
+    activeCheckoutItem = { type: 'pup', item: customItem };
+    document.getElementById('checkout-title').textContent = customItem.name;
+    document.getElementById('checkout-subtitle').textContent = customItem.subtitle || 'Planned Litter Priority Pick';
+    document.getElementById('checkout-form-view').style.display = 'block';
+    document.getElementById('checkout-receipt-view').style.display = 'none';
+    document.getElementById('co-kit-wrap').style.display = 'flex';
+    populateCheckoutSelects();
+    refreshCheckoutSummary();
+    openModal('checkout-modal');
+    setTimeout(() => window.initSignaturePad && window.initSignaturePad(), 60);
   };
 
   window.openStudCheckout = function (id) {
     const stud = STORE.getState().studs.find((s) => s.id === id);
     if (!stud) return;
     STORE.trackEvent('checkout_start', { itemId: stud.id, breed: stud.breed });
-    activeCheckoutItem = { type: 'stud', item: stud };
-    document.getElementById('checkout-title').textContent = `Lock In Stud: ${stud.name}`;
-    document.getElementById('checkout-subtitle').textContent = `${stud.subtitle} • ${stud.color} • DNA: ${stud.dna}`;
+    const win = document.getElementById('stud-open-window')?.value || '';
+    activeCheckoutItem = { type: 'stud', item: stud, windowNote: win };
+    document.getElementById('checkout-title').textContent = `Book Stud: ${stud.name}`;
+    document.getElementById('checkout-subtitle').textContent = `${stud.subtitle} • Window: ${win || 'Open'} • DNA: ${stud.dna}`;
     document.getElementById('checkout-form-view').style.display = 'block';
     document.getElementById('checkout-receipt-view').style.display = 'none';
-    document.getElementById('co-starter-kit-wrap').style.display = 'none';
-    document.getElementById('co-starter-kit').checked = false;
+    document.getElementById('co-kit-wrap').style.display = 'none';
+    populateCheckoutSelects();
     refreshCheckoutSummary();
     openModal('checkout-modal');
+    setTimeout(() => window.initSignaturePad && window.initSignaturePad(), 60);
   };
 
   window.refreshCheckoutSummary = function () {
@@ -469,40 +507,57 @@
     const settings = STORE.getState().settings;
     const isPup = activeCheckoutItem.type === 'pup';
     const basePrice = isPup ? activeCheckoutItem.item.price : activeCheckoutItem.item.studFee;
-    const addKit = isPup && document.getElementById('co-starter-kit').checked;
-    const kitPrice = addKit ? settings.starterKitPrice : 0;
-    const total = basePrice + kitPrice;
+    const kitId = isPup ? (document.getElementById('co-kit-select')?.value || 'none') : 'none';
+    const kitObj = DATA.GO_HOME_KITS.find((k) => k.id === kitId) || DATA.GO_HOME_KITS[0];
+    const delId = document.getElementById('co-delivery')?.value || 'ws-pickup';
+    const delObj = DATA.DELIVERY_ROUTES.find((r) => r.id === delId) || DATA.DELIVERY_ROUTES[0];
+    const isVip = document.getElementById('co-vip-member')?.checked;
+
+    const total = basePrice + kitObj.price + delObj.cost;
     const payType = document.getElementById('co-paytype').value;
-    const dep = isPup ? settings.depositAmount : activeCheckoutItem.item.lockInFee;
+    const standardDep = isPup ? settings.depositAmount : activeCheckoutItem.item.lockInFee;
+    const dep = (isPup && isVip) ? (settings.vipDiscountDeposit || 400) : standardDep;
     const dueToday = payType === 'full' ? total : dep;
     const balance = Math.max(0, total - dueToday);
 
     document.getElementById('checkout-summary').innerHTML = `
       <div class="summary-row"><span>Selection</span><strong>${activeCheckoutItem.item.name}</strong></div>
       <div class="summary-row"><span>Base Price</span><span>${fmtMoney(basePrice)}</span></div>
-      ${addKit ? `<div class="summary-row"><span>Fire Exotics Go-Home Starter Kit</span><span>+${fmtMoney(kitPrice)}</span></div>` : ''}
+      ${kitObj.price ? `<div class="summary-row"><span>${kitObj.name}</span><span>+${fmtMoney(kitObj.price)}</span></div>` : ''}
+      ${delObj.cost ? `<div class="summary-row"><span>Delivery (${delObj.code})</span><span>+${fmtMoney(delObj.cost)}</span></div>` : ''}
       <div class="summary-row"><span>Total Price</span><span>${fmtMoney(total)}</span></div>
-      <div class="summary-row"><span>Remaining Balance at Pickup/Breeding</span><span>${fmtMoney(balance)}</span></div>
-      <div class="summary-row total"><span>Due Today</span><span>${fmtMoney(dueToday)}</span></div>
+      <div class="summary-row"><span>Remaining Balance</span><span>${fmtMoney(balance)}</span></div>
+      <div class="summary-row total"><span>Due Today ${isVip && isPup ? '(VIP Discount!)' : ''}</span><span>${fmtMoney(dueToday)}</span></div>
     `;
   };
 
-  window.submitCheckout = function (e) {
+  window.submitCheckout = async function (e) {
     e.preventDefault();
     if (!activeCheckoutItem) return;
+    const sigImg = window.getSignatureDataUrl && window.getSignatureDataUrl();
+    const buyer = document.getElementById('co-name').value.trim();
+    if (!sigImg && !buyer) {
+      alert('Please sign in the DocuSign signature box.');
+      return;
+    }
+
     const settings = STORE.getState().settings;
     const isPup = activeCheckoutItem.type === 'pup';
-    const buyer = document.getElementById('co-name').value.trim();
     const phone = document.getElementById('co-phone').value.trim();
     const email = document.getElementById('co-email').value.trim();
     const buyerState = document.getElementById('co-state').value;
     const method = document.getElementById('co-method').value;
     const payType = document.getElementById('co-paytype').value;
-    const delivery = document.getElementById('co-delivery').value;
-    const starterKit = isPup && document.getElementById('co-starter-kit').checked;
+    const kitId = isPup ? (document.getElementById('co-kit-select')?.value || 'none') : 'none';
+    const kitObj = DATA.GO_HOME_KITS.find((k) => k.id === kitId) || DATA.GO_HOME_KITS[0];
+    const delId = document.getElementById('co-delivery')?.value || 'ws-pickup';
+    const delObj = DATA.DELIVERY_ROUTES.find((r) => r.id === delId) || DATA.DELIVERY_ROUTES[0];
+    const isVip = document.getElementById('co-vip-member')?.checked;
+
     const basePrice = isPup ? activeCheckoutItem.item.price : activeCheckoutItem.item.studFee;
-    const totalPrice = basePrice + (starterKit ? settings.starterKitPrice : 0);
-    const dep = isPup ? settings.depositAmount : activeCheckoutItem.item.lockInFee;
+    const totalPrice = basePrice + kitObj.price + delObj.cost;
+    const standardDep = isPup ? settings.depositAmount : activeCheckoutItem.item.lockInFee;
+    const dep = (isPup && isVip) ? (settings.vipDiscountDeposit || 400) : standardDep;
     const dueToday = payType === 'full' ? totalPrice : dep;
     const balanceDue = Math.max(0, totalPrice - dueToday);
     const refId = 'FE-2026-' + Math.floor(1000 + Math.random() * 9000);
@@ -519,24 +574,47 @@
       buyerState,
       method,
       payType,
-      delivery,
-      starterKit,
+      delivery: `${delObj.city} (${delObj.type})`,
+      starterKit: kitObj.price > 0,
+      kitName: kitObj.name,
+      signatureData: sigImg || '',
       totalPrice,
       amountPaid: dueToday,
       balanceDue,
-      status: method.includes('Card') ? 'Paid Online (Instant Lock)' : 'Pending Payment Verification',
+      status: method.includes('Stripe') ? 'Stripe Checkout Initiated' : 'DocuSigned • Pending Payment',
       createdAt: new Date().toISOString(),
       milestones: [
-        { date: new Date().toISOString().slice(0, 10), title: 'Reservation Locked In', note: `${fmtMoney(dueToday)} via ${method}.` }
+        { date: new Date().toISOString().slice(0, 10), title: 'DocuSign Agreement Signed & Locked', note: `${fmtMoney(dueToday)} via ${method}.` }
       ]
     };
 
     STORE.addOrder(order);
 
+    // If Stripe selected, attempt live /api/stripe-checkout redirect
+    if (method.includes('Stripe')) {
+      try {
+        const resp = await fetch('/api/stripe-checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            itemName: `${order.itemName} (${payType === 'full' ? 'Full Purchase' : 'Deposit'}${kitObj.price ? ' + ' + kitObj.name : ''})`,
+            amountCents: dueToday * 100,
+            customerEmail: email,
+            refId
+          })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.url) {
+          window.location.href = data.url;
+          return;
+        }
+      } catch (_) {}
+    }
+
     const handleNote = method === 'Cash App' ? `Send to <strong>${settings.cashApp}</strong>`
       : method === 'Venmo' ? `Send to <strong>${settings.venmo}</strong>`
       : method === 'Zelle' ? `Send to <strong>${settings.zelle}</strong>`
-      : method.includes('Card') ? `Instant Stripe/Apple Pay authorization recorded.`
+      : method.includes('Stripe') ? `Reservation & DocuSign saved! (Add <code>STRIPE_SECRET_KEY</code> in Vercel to enable live Stripe redirect.)`
       : `Cash balance noted for Winston-Salem pickup.`;
 
     document.getElementById('checkout-form-view').style.display = 'none';
@@ -544,24 +622,25 @@
     rec.style.display = 'block';
     rec.innerHTML = `
       <div class="summary-box" style="border-color:var(--fire-gold);">
-        <h3 style="color:var(--fire-gold);margin-bottom:0.4rem;">🔥 Reservation Confirmed!</h3>
+        <h3 style="color:var(--fire-gold);margin-bottom:0.4rem;">🔥 DocuSign Agreement &amp; Reservation Confirmed!</h3>
         <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:0.7rem;">
-          Buyer Portal Ref ID: <strong style="color:#fff;">${refId}</strong> (Save this to track your pup in <em>My Pup Portal</em>)
+          Buyer Portal Ref ID: <strong style="color:#fff;">${refId}</strong>
         </p>
         <div class="summary-row"><span>Buyer</span><strong>${buyer} (${buyerState})</strong></div>
-        <div class="summary-row"><span>Reserved</span><strong>${order.itemName} ${starterKit ? '+ Starter Kit' : ''}</strong></div>
+        <div class="summary-row"><span>Reserved</span><strong>${order.itemName}</strong></div>
+        ${kitObj.price ? `<div class="summary-row"><span>Go-Home Kit</span><span>${kitObj.name}</span></div>` : ''}
         <div class="summary-row"><span>Payment Method</span><strong>${method}</strong></div>
         <div class="summary-row"><span>Remaining Balance</span><span>${fmtMoney(balanceDue)}</span></div>
         <div class="summary-row total"><span>Amount Due Today</span><span>${fmtMoney(dueToday)}</span></div>
       </div>
       <p style="font-size:0.85rem;color:#d7cbc4;margin-bottom:0.9rem;">${handleNote} with memo <strong>${refId}</strong>.</p>
       <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
-        <button type="button" class="btn btn-fire btn-sm" onclick="downloadPurchaseAgreement('${refId}')">📄 Download Purchase Agreement</button>
+        <button type="button" class="btn btn-fire btn-sm" onclick="downloadPurchaseAgreement('${refId}')">📄 Download Signed Agreement</button>
         <button type="button" class="btn btn-outline-fire btn-sm" onclick="closeModal('checkout-modal'); openBuyerPortalWithRef('${refId}')">Open My Pup Portal</button>
         <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('checkout-modal')">Done</button>
       </div>
     `;
-    showToast(`🔥 ${order.itemName} reserved! Portal Ref: <strong>${refId}</strong>`);
+    showToast(`🔥 ${order.itemName} reserved &amp; signed! Ref: <strong>${refId}</strong>`);
   };
 
   window.downloadPurchaseAgreement = function (refId) {
@@ -583,7 +662,9 @@
       <li><strong>Complimentary Hold:</strong> Up to 14 days complimentary holding after ready-to-go-home date with prior arrangement.</li>
       <li><strong>Remaining Balance:</strong> Due in full prior to transport departure or in cash at Winston-Salem pickup.</li>
     </ol>
-    <p style="margin-top:36px;"><strong>Digital Buyer Acknowledgment:</strong> Agreed online by <em>${o.buyerName}</em> (${o.refId}).</p>
+    <p style="margin-top:24px;"><strong>Digital Buyer Signature (DocuSign Audit ${o.refId}):</strong></p>
+    ${o.signatureData ? `<img src="${o.signatureData}" style="height:64px;border-bottom:1px solid #333;background:#222;padding:4px;border-radius:4px;" />` : ''}
+    <p>Signed online by <em>${o.buyerName}</em> (${new Date(o.createdAt).toLocaleString()})</p>
     </body></html>`;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
@@ -613,6 +694,15 @@
             DOB: <strong>${p.dobDisplay}</strong> • Go-Home: <strong>${p.goHomeDisplay}</strong>
           </p>
           <p style="color:#e2d7d0;font-size:0.93rem;margin-bottom:0.9rem;">${p.bio}</p>
+          <div class="summary-box" style="margin:0.75rem 0;">
+            <span class="eyebrow">Weekly Growth Timeline</span>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0.45rem;font-size:0.78rem;margin-top:0.4rem;">
+              <div><strong>Week 2</strong><br/><span style="color:var(--text-muted);">Eyes Open</span></div>
+              <div><strong>Week 4</strong><br/><span style="color:var(--text-muted);">First Solid Food</span></div>
+              <div><strong>Week 6</strong><br/><span style="color:var(--text-muted);">Vet Exam &amp; Shots</span></div>
+              <div><strong>Week 8+</strong><br/><span style="color:var(--text-muted);">Go-Home Ready</span></div>
+            </div>
+          </div>
           <div class="trait-tags">${(p.traits || []).map((t) => `<span class="trait-tag">${t}</span>`).join('')}</div>
           <div style="display:flex;gap:0.7rem;flex-wrap:wrap;">
             <button type="button" class="btn btn-fire" onclick="closeModal('pup-detail-modal'); openPupCheckout('${p.id}')">Reserve with $${STORE.getState().settings.depositAmount} Deposit</button>
@@ -680,8 +770,8 @@
     showToast(`🔥 Payment of <strong>${fmtMoney(pay)}</strong> recorded on ${refId}!`);
   };
 
-  // --- 9. VIP Litter Drop (Feature 6), Quiz, FaceTime & Contact ---
-  window.submitVipSignup = function (e) {
+  // --- 9. VIP Litter Drop ($2/mo Club), Quiz, FaceTime & Contact ---
+  window.submitVipSignup = async function (e) {
     e.preventDefault();
     const entry = {
       name: document.getElementById('vip-name').value.trim(),
@@ -691,8 +781,24 @@
       priorityPass: document.getElementById('vip-pass').checked
     };
     STORE.addVip(entry);
+    if (entry.priorityPass) {
+      try {
+        const res = await fetch('/api/stripe-checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            itemName: 'Fire Exotics VIP Litter Drop Club ($2/month)',
+            amountCents: 200,
+            mode: 'subscription',
+            refId: 'VIP-' + Date.now()
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.url) { window.location.href = data.url; return; }
+      } catch (_) {}
+    }
     e.target.reset();
-    showToast(`🔥 Welcome to the VIP Fire List, <strong>${entry.name}</strong>! You'll get 24-hour early access.`);
+    showToast(`🔥 Welcome to the <strong>$2/mo VIP Fire Club</strong>, <strong>${entry.name}</strong>! You've unlocked early access & $100 off deposits ($400 VIP rate).`);
   };
 
   window.openQuizModal = () => openModal('quiz-modal');
@@ -758,6 +864,9 @@
     renderStuds();
     renderExtras();
     initCalculators();
+    window.renderDnaPredictor && window.renderDnaPredictor();
+    window.renderKennelCam && window.renderKennelCam();
+    window.renderRouteMap && window.renderRouteMap();
   }
 
   STORE.subscribe(renderAll);
