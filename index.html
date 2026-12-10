@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fire Exotics | Pure Breeds, Pure Joy — Winston-Salem, NC</title>
+  <meta name="description" content="Fire Exotics in Winston-Salem, NC — Micro & Nano Bullies, Toy & Miniature Poodles, French Bulldogs, and Dobermans. Reserve your puppy with a $500 deposit or lock in Stud Service." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Real-time Fire & Ember Particle Canvas -->
+  <canvas id="fire-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Live Status Bar -->
+    <div class="top-ember-bar">
+      <span><span class="pulse-dot"></span> <strong>Winston-Salem, NC</strong> • Nationwide Delivery &amp; Flight Nanny Available</span>
+      <span>•</span>
+      <span>Reserve Any Puppy with a <strong>$500 Deposit</strong> (Cash App • Venmo • Zelle • Cash)</span>
+      <span>•</span>
+      <a href="#contact" style="color:#ffd056;font-weight:700;text-decoration:underline;" onclick="openFaceTimeModal(event)">Book Live FaceTime</a>
+    </div>
+
+    <!-- Sticky Navbar -->
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="#top" class="brand-lockup" onclick="openAdminLogin(event)" title="Fire Exotics">
+          <img src="assets/images/logo-transparent.png" alt="Fire Exotics Logo" />
+          <div class="brand-meta">
+            <span class="brand-name fire-gradient-text">Fire Exotics</span>
+            <span class="brand-loc">Winston-Salem, NC • fireexotic.com</span>
+          </div>
+        </a>
+
+        <nav class="nav-links" aria-label="Main Navigation">
+          <a href="#pups">Available Pups</a>
+          <a href="#studs">Stud Services</a>
+          <a href="#females">Females</a>
+          <a href="#productions">Productions</a>
+          <a href="#process">Payments</a>
+          <a href="#delivery">Delivery</a>
+          <div class="nav-dropdown" id="more-dropdown">
+            <button type="button" class="nav-dropdown-btn" id="more-dropdown-btn">More ▾</button>
+            <div class="nav-dropdown-menu">
+              <a href="#health">Health &amp; Wellness</a>
+              <a href="#care">Puppy Care Guide</a>
+              <a href="#reviews">Customer Reviews</a>
+              <a href="#about">About Us</a>
+              <a href="#faq">FAQ</a>
+              <a href="#contact">Contact Us</a>
+            </div>
+          </div>
+        </nav>
+
+        <div class="nav-actions">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="openBuyerPortalModal()">My Pup Portal</button>
+          <button type="button" class="btn btn-outline-fire btn-sm" onclick="openQuizModal()">Breed Quiz</button>
+          <a href="#pups" class="btn btn-fire btn-sm">Reserve a Pup</a>
+          <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open navigation menu" onclick="document.getElementById('mobile-drawer').classList.toggle('open')">☰</button>
+        </div>
+      </div>
+      <div class="mobile-drawer" id="mobile-drawer" onclick="this.classList.remove('open')">
+        <a href="#pups">Available Pups</a>
+        <a href="#studs">Stud Services (Tantrum)</a>
+        <a href="#females">Our Females</a>
+        <a href="#productions">Past Productions</a>
+        <a href="#process">Purchase Process &amp; Payments</a>
+        <a href="#delivery">Delivery &amp; Transportation</a>
+        <a href="#health">Health &amp; Wellness</a>
+        <a href="#care">Puppy Care Guide</a>
+        <a href="#reviews">Customer Reviews</a>
+        <a href="#about">About Us &amp; FAQ</a>
+        <a href="#contact">Contact Us</a>
+      </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-badge">
+            <span class="pulse-dot"></span>
+            <span>Winston-Salem, North Carolina</span>
+          </div>
+          <h1>
+            <span class="fire-gradient-text">Pure Breeds,</span><br />
+            Pure Joy.
+          </h1>
+          <p class="hero-sub">
+            Exceptional Dogs. Uncompromising Standards. Lifelong Companions. Specializing in
+            <strong>Micro &amp; Nano Bullies</strong>, <strong>Toy &amp; Miniature Poodles</strong>,
+            <strong>Fluffy French Bulldogs</strong>, and <strong>Dobermans</strong> — raised with
+            heart and shipped nationwide.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#pups" class="btn btn-fire">Find Your Fur Baby Today 🔥</a>
+            <button type="button" class="btn btn-outline-fire" onclick="openFaceTimeModal()">Schedule Live FaceTime</button>
+            <a href="#studs" class="btn btn-ghost">View Stud: Tantrum</a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-item">
+              <strong id="stat-available-count">9 Pups</strong>
+              <span>Available / Upcoming</span>
+            </div>
+            <div class="stat-item">
+              <strong>$500 Deposit</strong>
+              <span>Locks In Your Puppy</span>
+            </div>
+            <div class="stat-item">
+              <strong>14 Days Free</strong>
+              <span>Complimentary Hold</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-logo-stage">
+          <img src="assets/images/logo-transparent.png" alt="Fire Exotics North Carolina Emblem" class="hero-logo-img" />
+        </div>
+      </div>
+    </section>
+
+    <!-- AVAILABLE PUPS SECTION -->
+    <section class="section" id="pups">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Ready &amp; Upcoming Litters</span>
+            <h2>Available <span class="fire-gradient-text">Pups</span></h2>
+            <p class="section-desc">
+              Every Fire Exotics puppy goes home at 8+ weeks with age-appropriate vaccinations, deworming,
+              and a written purchase agreement. Place a <strong>$500 deposit</strong> or pay in full today.
+            </p>
+          </div>
+          <div id="reservation-status-pill" class="hero-badge" style="margin-bottom:0;">
+            <span>0 Reserved in Session</span>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-pills" id="breed-filters">
+            <button type="button" class="pill-btn active" data-breed="all">All Breeds (9)</button>
+            <button type="button" class="pill-btn" data-breed="micro-bully">Micro Bullies (5)</button>
+            <button type="button" class="pill-btn" data-breed="toy-poodle">Toy Poodles (4)</button>
+          </div>
+
+          <div class="filter-controls">
+            <input type="search" id="pup-search" class="input-dark" placeholder="Search name, color..." />
+            <select id="sex-filter" class="select-dark" aria-label="Filter by sex">
+              <option value="all">Any Sex</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+            <select id="sort-filter" class="select-dark" aria-label="Sort puppies">
+              <option value="featured">Sort: Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="gohome">Go-Home: Soonest</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pups-grid" id="pups-grid"></div>
+      </div>
+    </section>
+
+    <!-- STUD SERVICES SECTION -->
+    <section class="section section-alt" id="studs">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">World-Class Genetics</span>
+            <h2>Stud <span class="fire-gradient-text">Services</span></h2>
+            <p class="section-desc">
+              Lock in proven structure, bone, and exotic color genetics. Overnight chilled shipping
+              or scheduled artificial insemination (AI) in Winston-Salem, NC.
+            </p>
+          </div>
+        </div>
+
+        <div class="stud-showcase" id="stud-container"></div>
+      </div>
+    </section>
+
+    <!-- OUR FEMALES SECTION -->
+    <section class="section" id="females">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Foundation Dams</span>
+            <h2>Our <span class="fire-gradient-text">Females</span></h2>
+            <p class="section-desc">
+              Health-tested, temperament-evaluated mothers behind our Micro Bully, Toy Poodle, and French Bulldog pairings.
+            </p>
+          </div>
+          <button type="button" class="btn btn-outline-fire btn-sm" onclick="openWaitlistToast()">Join Upcoming Litter Waitlist</button>
+        </div>
+
+        <div class="cards-3" id="females-grid"></div>
+      </div>
+    </section>
+
+    <!-- PAST PRODUCTIONS SECTION -->
+    <section class="section section-alt" id="productions">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Proof in Every Litter</span>
+            <h2>Past <span class="fire-gradient-text">Productions</span></h2>
+            <p class="section-desc">
+              Previously produced Fire Exotics puppies and adult updates from families across the country.
+            </p>
+          </div>
+        </div>
+
+        <div class="cards-3" id="productions-grid"></div>
+      </div>
+    </section>
+
+    <!-- HEALTH & WELLNESS SECTION -->
+    <section class="section" id="health">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Uncompromising Standards</span>
+            <h2>Health &amp; <span class="fire-gradient-text">Wellness</span></h2>
+            <p class="section-desc">
+              Every puppy is raised indoors with daily socialization, veterinary oversight, and full transparency.
+            </p>
+          </div>
+        </div>
+
+        <div class="cards-4">
+          <div class="info-card">
+            <div class="step-num">🩺</div>
+            <h3>Veterinary Care</h3>
+            <p>Full nose-to-tail veterinary wellness checks prior to departure, with documentation provided at pickup.</p>
+          </div>
+          <div class="info-card">
+            <div class="step-num">💉</div>
+            <h3>Vaccinations &amp; Deworming</h3>
+            <p>Age-appropriate core vaccinations and scheduled deworming protocols completed before going home.</p>
+          </div>
+          <div class="info-card">
+            <div class="step-num">🧬</div>
+            <h3>DNA &amp; Breeding Selection</h3>
+            <p>Pairs carefully selected for structure, coat genetics, health, and calm, confident family temperament.</p>
+          </div>
+          <div class="info-card">
+            <div class="step-num">🐾</div>
+            <h3>Early Socialization</h3>
+            <p>Raised around household sounds, gentle handling, and enrichment so your pup transitions effortlessly.</p>
+          </div>
+        </div>
+
+        <!-- TRUST & PEDIGREE VAULT (Feature 4) -->
+        <div id="trust-vault" style="margin-top:3.5rem;">
+          <div class="section-header" style="margin-bottom:1.5rem;">
+            <div>
+              <span class="eyebrow">Verified Kennel Transparency</span>
+              <h2 style="font-size:2rem;">Verify Fire Exotics — <span class="fire-gradient-text">Trust &amp; Pedigree Vault</span></h2>
+            </div>
+          </div>
+          <div class="cards-4" id="trust-vault-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIP EARLY BIRD LITTER DROP (Feature 6) -->
+    <section class="section section-alt" id="vip-drop">
+      <div class="container">
+        <div class="calc-grid" style="align-items:center;">
+          <div>
+            <span class="eyebrow">24-Hour Early Access</span>
+            <h2 style="font-size:2.25rem;margin-bottom:0.6rem;">VIP <span class="fire-gradient-text">Early Bird Litter Drop</span></h2>
+            <p style="color:var(--text-muted);margin-bottom:1rem;">
+              Exotic colors like Chocolate Merle Tri, Visual Fluffy Frenchies, and Dark Red Toy Poodles go fast.
+              Join the VIP Fire List to get SMS/email alerts <strong>24 hours before public posting</strong>—or lock in an optional <strong>$250 Priority Pick Pass</strong>.
+            </p>
+            <div class="trait-tags">
+              <span class="trait-tag">24h Early Litter Access</span>
+              <span class="trait-tag">First-Pick Priority Option</span>
+              <span class="trait-tag">Zero Spam</span>
+            </div>
+          </div>
+          <form class="calc-box" onsubmit="submitVipSignup(event)">
+            <div class="form-grid">
+              <div class="form-field"><label for="vip-name">Full Name</label><input id="vip-name" class="input-dark" required placeholder="Your name" /></div>
+              <div class="form-field"><label for="vip-contact">Phone or Email</label><input id="vip-contact" class="input-dark" required placeholder="SMS number or email" /></div>
+              <div class="form-field"><label for="vip-breed">Preferred Breed</label>
+                <select id="vip-breed" class="select-dark">
+                  <option>Micro / Nano Bully</option>
+                  <option>Toy / Mini Poodle</option>
+                  <option>Fluffy French Bulldog</option>
+                  <option>Doberman</option>
+                </select>
+              </div>
+              <div class="form-field"><label for="vip-state">Your State</label><select id="vip-state" class="select-dark"></select></div>
+              <div class="form-field full">
+                <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;color:#ffd5a6;">
+                  <input type="checkbox" id="vip-pass" />
+                  <span>Request <strong>$250 Priority Pick Pass</strong> (applies 100% toward your future puppy)</span>
+                </label>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-fire" style="width:100%;">Join VIP Fire List 🔥</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- PUPPY PURCHASE PROCESS & PAYMENTS -->
+    <section class="section section-alt" id="process">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Simple &amp; Transparent</span>
+            <h2>Puppy Purchase <span class="fire-gradient-text">Process</span></h2>
+            <p class="section-desc">From first FaceTime meet-and-greet to bringing your puppy home.</p>
+          </div>
+        </div>
+
+        <div class="cards-4" style="margin-bottom: 3rem;">
+          <div class="info-card">
+            <div class="step-num">1</div>
+            <h3>Choose &amp; FaceTime</h3>
+            <p>Browse available pups and schedule a live FaceTime call to see your puppy in real time and ask questions.</p>
+          </div>
+          <div class="info-card">
+            <div class="step-num">2</div>
+            <h3>$500 Deposit</h3>
+            <p>Place your $500 non-refundable deposit (applied to total price) via Cash App, Venmo, Zelle, or Cash.</p>
+          </div>
+          <div class="info-card">
+            <div class="step-num">3</div>
+            <h3>Agreement &amp; Updates</h3>
+            <p>Review and sign the Puppy Purchase Agreement and receive photo/video growth updates until 8+ weeks.</p>
+          </div>
+          <div class="info-card">
+            <div class="step-num">4</div>
+            <h3>Go-Home Day</h3>
+            <p>Complete remaining balance (cash preferred at pickup) or arrange transport/flight nanny delivery.</p>
+          </div>
+        </div>
+
+        <!-- PAYMENTS & FINANCING SUBSECTION -->
+        <div id="payments" class="calc-grid">
+          <div class="calc-box">
+            <span class="eyebrow">Payments &amp; Financing</span>
+            <h3 style="font-size:1.45rem;margin-bottom:0.6rem;">Accepted Payment Methods</h3>
+            <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">
+              We keep reservations fast, direct, and secure. Puppies remain available until a deposit is received and confirmed.
+            </p>
+            <div class="trait-tags" style="margin-bottom:1rem;">
+              <span class="trait-tag">Cash App</span>
+              <span class="trait-tag">Venmo</span>
+              <span class="trait-tag">Zelle</span>
+              <span class="trait-tag">Cash (Preferred at Pickup)</span>
+              <span class="trait-tag">Custom Payment Plans</span>
+            </div>
+            <ul style="color:#d7cbc4;font-size:0.88rem;padding-left:1.1rem;display:grid;gap:0.45rem;">
+              <li><strong>$500 Non-Refundable Deposit</strong> locks your puppy immediately.</li>
+              <li><strong>Remaining Balance</strong> due at pickup or prior to transport departure.</li>
+              <li><strong>Breeding Rights</strong> available on select puppies for an additional fee (upon approval).</li>
+              <li><strong>14 Days Complimentary Hold</strong> after ready-to-go-home date with prior arrangement.</li>
+            </ul>
+          </div>
+
+          <div class="calc-box">
+            <span class="eyebrow">Interactive Tool</span>
+            <h3 style="font-size:1.45rem;margin-bottom:0.6rem;">Deposit &amp; Payment Calculator</h3>
+            <div class="form-grid" style="margin-top:0.5rem;">
+              <div class="form-field full">
+                <label for="calc-pup-select">Select Puppy or Stud</label>
+                <select id="calc-pup-select" class="select-dark"></select>
+              </div>
+              <div class="form-field">
+                <label for="calc-plan-type">Payment Option</label>
+                <select id="calc-plan-type" class="select-dark">
+                  <option value="deposit">$500 Deposit + Balance at Pickup</option>
+                  <option value="split">Deposit + 2 Milestone Payments</option>
+                  <option value="full">Pay in Full Today</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="calc-breeding">Breeding Rights</label>
+                <select id="calc-breeding" class="select-dark">
+                  <option value="0">Pet Home ($0)</option>
+                  <option value="1000">Full Breeding Rights (+$1,000 est.)</option>
+                </select>
+              </div>
+            </div>
+            <div class="calc-result" id="calc-output"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DELIVERY & TRANSPORTATION -->
+    <section class="section" id="delivery">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Far &amp; Wide Delivery</span>
+            <h2>Delivery &amp; <span class="fire-gradient-text">Transportation</span></h2>
+            <p class="section-desc">
+              Based in Winston-Salem, NC — families travel to us from across the country, or we bring your puppy to you.
+            </p>
+          </div>
+        </div>
+
+        <div class="calc-grid">
+          <div class="calc-box">
+            <h3 style="font-size:1.35rem;margin-bottom:0.75rem;">Pickup &amp; Transport Options</h3>
+            <div style="display:grid;gap:0.9rem;">
+              <div class="info-card" style="padding:1rem;">
+                <h3>📍 Winston-Salem, NC Pickup — $0</h3>
+                <p>Scheduled public or facility-area meetup in Winston-Salem with full paperwork &amp; starter transition.</p>
+              </div>
+              <div class="info-card" style="padding:1rem;">
+                <h3>🚗 Halfway Meetup / Ground Transport</h3>
+                <p>Personal courier or halfway meeting along I-40 / I-85 / I-95 corridors. Quoted by distance.</p>
+              </div>
+              <div class="info-card" style="padding:1rem;">
+                <h3>✈️ Nationwide Flight Nanny</h3>
+                <p>In-cabin companion flight nanny to major US airports (GSO, CLT, RDU departures). Safe, climate-controlled care.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="calc-box">
+            <span class="eyebrow">Instant Estimate</span>
+            <h3 style="font-size:1.35rem;margin-bottom:0.6rem;">Transportation Quote Estimator</h3>
+            <div class="form-grid">
+              <div class="form-field full">
+                <label for="deliv-region">Your Region / Delivery Method</label>
+                <select id="deliv-region" class="select-dark">
+                  <option value="pickup">Winston-Salem, NC (In-Person Pickup) — $0</option>
+                  <option value="nc-sc-va">NC / SC / VA Halfway Meetup (Within 200 mi) — $150–$250</option>
+                  <option value="east-coast">East Coast / Southeast Ground Courier — $300–$450</option>
+                  <option value="flight-nanny">Nationwide In-Cabin Flight Nanny — $550–$750</option>
+                </select>
+              </div>
+              <div class="form-field full">
+                <label for="deliv-city">Your City &amp; State (for personalized quote)</label>
+                <input type="text" id="deliv-city" class="input-dark" placeholder="e.g., Atlanta, GA or Dallas, TX" />
+              </div>
+            </div>
+            <div class="calc-result" id="deliv-output"></div>
+            <button type="button" class="btn btn-outline-fire btn-sm" style="margin-top:0.9rem;" onclick="requestTransportQuote()">Request Exact Transport Quote</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PUPPY CARE GUIDE -->
+    <section class="section section-alt" id="care">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Owner Resources</span>
+            <h2>Puppy Care <span class="fire-gradient-text">Guide</span></h2>
+            <p class="section-desc">Everything you need for a smooth first 90 days at home.</p>
+          </div>
+        </div>
+
+        <div class="tabs-header" id="care-tabs">
+          <button type="button" class="pill-btn active" data-tab="feeding">🥣 Feeding &amp; Nutrition</button>
+          <button type="button" class="pill-btn" data-tab="grooming">✂️ Grooming &amp; Coats</button>
+          <button type="button" class="pill-btn" data-tab="training">🎓 Training &amp; Crate</button>
+          <button type="button" class="pill-btn" data-tab="vaccines">💉 Vaccination Schedule</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-feeding">
+          <h3>Feeding &amp; Nutrition</h3>
+          <p style="color:var(--text-muted);margin:0.6rem 0;">
+            Keep your puppy on the exact transition food provided at pickup for the first 7–10 days to prevent stomach upset.
+          </p>
+          <ul style="color:#d7cbc4;padding-left:1.2rem;display:grid;gap:0.4rem;font-size:0.92rem;">
+            <li><strong>8–12 Weeks:</strong> 3 small measured meals daily (softened with warm water for Toy Poodles &amp; young Bullies).</li>
+            <li><strong>Toy Poodles:</strong> Watch blood sugar early on — never skip meals; keep Nutri-Cal on hand during travel days.</li>
+            <li><strong>Micro Bullies &amp; Frenchies:</strong> Elevated slow-feeder bowls help digestion and reduce air gulping.</li>
+          </ul>
+        </div>
+        <div class="tab-panel" id="tab-grooming">
+          <h3>Grooming &amp; Coat Care</h3>
+          <p style="color:var(--text-muted);margin:0.6rem 0;">
+            Tailored care for hypoallergenic Poodle curls, Fluffy Frenchie coats, and sleek Micro Bully skin.
+          </p>
+          <ul style="color:#d7cbc4;padding-left:1.2rem;display:grid;gap:0.4rem;font-size:0.92rem;">
+            <li><strong>Toy Poodles:</strong> Brush 3–4x weekly with a slicker brush &amp; metal comb; professional trim every 6–8 weeks.</li>
+            <li><strong>Fluffy Frenchies:</strong> Gentle de-shedding &amp; weekly facial fold wiping (keep creases clean and dry).</li>
+            <li><strong>Micro Bullies:</strong> Oatmeal/aloe shampoo every 3–4 weeks, plus regular nail trims and ear checks.</li>
+          </ul>
+        </div>
+        <div class="tab-panel" id="tab-training">
+          <h3>Training &amp; Socialization</h3>
+          <p style="color:var(--text-muted);margin:0.6rem 0;">
+            Consistency in week one builds a confident, well-mannered adult dog.
+          </p>
+          <ul style="color:#d7cbc4;padding-left:1.2rem;display:grid;gap:0.4rem;font-size:0.92rem;">
+            <li><strong>Crate Training:</strong> Make the crate a cozy den — feed inside, keep sessions positive, and never use it as punishment.</li>
+            <li><strong>Potty Routine:</strong> Out immediately after waking, eating, and playtime. Reward instantly with high-value praise.</li>
+            <li><strong>Bully &amp; Doberman Confidence:</strong> Structured leash manners and positive socialization once fully vaccinated.</li>
+          </ul>
+        </div>
+        <div class="tab-panel" id="tab-vaccines">
+          <h3>Vaccination &amp; Vet Schedule</h3>
+          <p style="color:var(--text-muted);margin:0.6rem 0;">
+            Your puppy arrives with age-appropriate starter shots and deworming records.
+          </p>
+          <ul style="color:#d7cbc4;padding-left:1.2rem;display:grid;gap:0.4rem;font-size:0.92rem;">
+            <li><strong>Within 72 Hours of Pickup:</strong> Schedule your initial wellness visit with your personal veterinarian.</li>
+            <li><strong>8, 12 &amp; 16 Weeks:</strong> Complete the DHPP booster series and Rabies vaccine per your vet's schedule.</li>
+            <li><strong>Until 16 Weeks:</strong> Avoid high-traffic dog parks and unknown dog areas until all puppy boosters are complete.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- CUSTOMER REVIEWS -->
+    <section class="section" id="reviews">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Fire Exotics Family</span>
+            <h2>Customer <span class="fire-gradient-text">Reviews</span></h2>
+            <p class="section-desc">Real families and breeders who came from far and wide.</p>
+          </div>
+        </div>
+        <div class="cards-3" id="reviews-grid"></div>
+      </div>
+    </section>
+
+    <!-- ABOUT US & FAQ -->
+    <section class="section section-alt" id="about">
+      <div class="container">
+        <div class="calc-grid" style="align-items:start;">
+          <div>
+            <span class="eyebrow">Who We Are</span>
+            <h2 style="font-size:2.2rem;margin-bottom:0.8rem;">About <span class="fire-gradient-text">Fire Exotics</span></h2>
+            <p style="font-weight:700;color:#ffd056;margin-bottom:0.9rem;">
+              Exceptional Dogs. Uncompromising Standards. Lifelong Companions.
+            </p>
+            <p style="color:#d7cbc4;margin-bottom:0.9rem;font-size:0.94rem;">
+              Fire Exotics is a dedicated breeding program based in Winston-Salem, North Carolina, specializing in
+              Toy and Miniature Poodles, Micro and Nano Bullies, French Bulldogs, and Dobermans.
+            </p>
+            <p style="color:var(--text-muted);margin-bottom:0.9rem;font-size:0.92rem;">
+              Our passion for dogs, genetics, and training drives our commitment to producing exceptional companions.
+              We carefully select our breeding pairs with an emphasis on health, temperament, structure, and quality
+              bloodlines while continuously investing in our knowledge and breeding program.
+            </p>
+            <p style="color:var(--text-muted);font-size:0.92rem;">
+              We believe transparency, integrity, and responsible breeding are the foundation of a trustworthy program.
+              Our commitment extends beyond pickup day — when you welcome one of our puppies into your home, you become
+              part of the Fire Exotics family.
+            </p>
+          </div>
+
+          <div id="faq">
+            <span class="eyebrow">Everything You Need to Know</span>
+            <h2 style="font-size:2.2rem;margin-bottom:1rem;">Frequently Asked <span class="fire-gradient-text">Questions</span></h2>
+            <div class="faq-list" id="faq-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT US -->
+    <section class="section" id="contact">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Get In Touch</span>
+            <h2>Contact <span class="fire-gradient-text">Fire Exotics</span></h2>
+            <p class="section-desc">
+              Questions about an available pup, stud lock-in, breeding rights, or transportation? Reach out anytime.
+            </p>
+          </div>
+        </div>
+
+        <div class="calc-grid">
+          <div class="calc-box">
+            <h3>Direct Kennel Info</h3>
+            <p style="color:var(--text-muted);margin:0.5rem 0 1.2rem;font-size:0.92rem;">
+              📍 <strong>Winston-Salem, North Carolina</strong><br />
+              🌐 <strong>fireexotic.com</strong><br />
+              📱 <strong>Live FaceTime Calls</strong> available by appointment<br />
+              💳 <strong>Accepted:</strong> Cash App • Venmo • Zelle • Cash
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+              <button type="button" class="btn btn-fire btn-sm" onclick="openFaceTimeModal()">Schedule FaceTime Call</button>
+              <a href="#pups" class="btn btn-outline-fire btn-sm">Browse Available Pups</a>
+            </div>
+          </div>
+
+          <form class="calc-box" id="contact-form" onsubmit="handleContactSubmit(event)">
+            <h3>Send a Message</h3>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="c-name">Your Name</label>
+                <input type="text" id="c-name" class="input-dark" required placeholder="Full name" />
+              </div>
+              <div class="form-field">
+                <label for="c-phone">Phone / Email</label>
+                <input type="text" id="c-phone" class="input-dark" required placeholder="(336) 555-0199 or email" />
+              </div>
+              <div class="form-field full">
+                <label for="c-topic">Topic</label>
+                <select id="c-topic" class="select-dark">
+                  <option>Puppy Reservation / Deposit</option>
+                  <option>Stud Service (Tantrum)</option>
+                  <option>Live FaceTime Request</option>
+                  <option>Delivery / Flight Nanny Quote</option>
+                  <option>Breeding Rights Inquiry</option>
+                </select>
+              </div>
+              <div class="form-field full">
+                <label for="c-msg">Message</label>
+                <textarea id="c-msg" rows="3" class="textarea-dark" required placeholder="Tell us which puppy or service you're interested in..."></textarea>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-fire" style="width:100%;">Send Inquiry 🔥</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <div class="brand-lockup" style="margin-bottom:0.75rem;">
+              <img src="assets/images/logo-transparent.png" alt="Fire Exotics" style="height:42px;" />
+              <div class="brand-meta">
+                <span class="brand-name fire-gradient-text">Fire Exotics</span>
+                <span class="brand-loc">Winston-Salem, NC</span>
+              </div>
+            </div>
+            <p>Pure Breeds, Pure Joy. Exceptional Toy &amp; Miniature Poodles, Micro &amp; Nano Bullies, French Bulldogs, and Dobermans.</p>
+          </div>
+          <div>
+            <h4>Program</h4>
+            <ul>
+              <li><a href="#pups">Available Pups</a></li>
+              <li><a href="#studs">Stud Services</a></li>
+              <li><a href="#females">Our Females</a></li>
+              <li><a href="#productions">Past Productions</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Buyer Info</h4>
+            <ul>
+              <li><a href="#process">Purchase Process</a></li>
+              <li><a href="#payments">Payments &amp; Financing</a></li>
+              <li><a href="#delivery">Delivery &amp; Transport</a></li>
+              <li><a href="#health">Health &amp; Wellness</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Support</h4>
+            <ul>
+              <li><a href="#care">Puppy Care Guide</a></li>
+              <li><a href="#reviews">Customer Reviews</a></li>
+              <li><a href="#faq">FAQ</a></li>
+              <li><a href="#contact">Contact Us</a></li>
+            </ul>
+          </div>
+        </div>
+        <div style="border-top:1px solid rgba(255,100,20,0.16);padding-top:1.25rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+          <span>© 2026 Fire Exotics • Winston-Salem, NC • fireexotic.com</span>
+          <span>Cash App • Venmo • Zelle • Cash</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- CHECKOUT / DEPOSIT MODAL -->
+  <div class="modal-backdrop" id="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+    <div class="modal-card">
+      <button type="button" class="modal-close" onclick="closeModal('checkout-modal')" aria-label="Close">×</button>
+      <span class="eyebrow">Fire Exotics Reservation &amp; Checkout</span>
+      <h2 id="checkout-title" style="font-size:1.65rem;margin-bottom:0.4rem;">Reserve Your Puppy</h2>
+      <p id="checkout-subtitle" style="color:var(--text-muted);font-size:0.88rem;"></p>
+
+      <div id="checkout-form-view">
+        <div class="summary-box" id="checkout-summary"></div>
+
+        <form onsubmit="submitCheckout(event)">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="co-name">Buyer Full Name</label>
+              <input type="text" id="co-name" class="input-dark" required placeholder="Your full legal name" />
+            </div>
+            <div class="form-field">
+              <label for="co-phone">Phone Number</label>
+              <input type="tel" id="co-phone" class="input-dark" required placeholder="(336) 555-0199" />
+            </div>
+            <div class="form-field">
+              <label for="co-email">Email Address</label>
+              <input type="email" id="co-email" class="input-dark" required placeholder="you@example.com" />
+            </div>
+            <div class="form-field">
+              <label for="co-state">Your State</label>
+              <select id="co-state" class="select-dark"></select>
+            </div>
+            <div class="form-field">
+              <label for="co-method">Payment Method</label>
+              <select id="co-method" class="select-dark">
+                <option value="Card / Apple Pay / Financing (Stripe)">Card / Apple Pay / Financing (Instant)</option>
+                <option value="Zelle">Zelle</option>
+                <option value="Cash App">Cash App</option>
+                <option value="Venmo">Venmo</option>
+                <option value="Cash (In-Person)">Cash (In-Person Pickup)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="co-paytype">Payment Amount Today</label>
+              <select id="co-paytype" class="select-dark" onchange="refreshCheckoutSummary()">
+                <option value="deposit">$500 Non-Refundable Deposit</option>
+                <option value="full">Pay Full Purchase Price</option>
+              </select>
+            </div>
+            <div class="form-field full">
+              <label for="co-delivery">Pickup / Delivery Preference</label>
+              <select id="co-delivery" class="select-dark" onchange="refreshCheckoutSummary()">
+                <option value="pickup">Winston-Salem, NC Pickup ($0)</option>
+                <option value="halfway">Halfway Meetup / Ground Quote</option>
+                <option value="flight">Flight Nanny Quote</option>
+              </select>
+            </div>
+            <div class="form-field full" id="co-starter-kit-wrap" style="display:flex;">
+              <label style="display:flex;align-items:flex-start;gap:0.55rem;cursor:pointer;font-weight:600;color:#ffd056;background:rgba(255,140,0,0.08);padding:0.65rem 0.8rem;border-radius:10px;border:1px solid rgba(255,160,50,0.3);">
+                <input type="checkbox" id="co-starter-kit" onchange="refreshCheckoutSummary()" style="margin-top:0.2rem;" />
+                <span>Add <strong>Fire Exotics Go-Home Starter Bundle (+$125)</strong> — Custom collar/leash, transition food, Nutri-Cal, mom-scent blanket &amp; probiotics</span>
+              </label>
+            </div>
+            <div class="form-field full">
+              <label style="display:flex;align-items:flex-start;gap:0.55rem;cursor:pointer;font-weight:500;color:#e5d8d0;">
+                <input type="checkbox" id="co-agree" required style="margin-top:0.2rem;" />
+                <span>I understand that the <strong>$500 deposit is non-refundable</strong>, is applied toward the total purchase price, and that a signed Puppy Purchase Agreement is required prior to taking possession.</span>
+              </label>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-fire" style="width:100%;">Confirm Reservation &amp; Generate Receipt 🔥</button>
+        </form>
+      </div>
+
+      <div id="checkout-receipt-view" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- PUPPY DETAIL MODAL -->
+  <div class="modal-backdrop" id="pup-detail-modal" role="dialog" aria-modal="true">
+    <div class="modal-card" id="pup-detail-content"></div>
+  </div>
+
+  <!-- BREED MATCH QUIZ MODAL -->
+  <div class="modal-backdrop" id="quiz-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" class="modal-close" onclick="closeModal('quiz-modal')" aria-label="Close">×</button>
+      <span class="eyebrow">Fire Exotics Matchmaker</span>
+      <h2 style="font-size:1.65rem;margin-bottom:0.5rem;">Find Your Perfect Match 🔥</h2>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">Answer 3 quick questions and we'll recommend the best available puppy for you.</p>
+      <div class="form-grid">
+        <div class="form-field full">
+          <label for="q-vibe">What vibe fits your household best?</label>
+          <select id="q-vibe" class="select-dark">
+            <option value="bully">Bold, muscular, compact powerhouse (Micro Bully)</option>
+            <option value="poodle">Hypoallergenic, curly, smart &amp; playful (Toy Poodle)</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="q-timing">When do you want to bring pup home?</label>
+          <select id="q-timing" class="select-dark">
+            <option value="now">Ready Now / November</option>
+            <option value="dec">December (Holiday)</option>
+            <option value="jan">January 2027</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="q-budget">Target Budget</label>
+          <select id="q-budget" class="select-dark">
+            <option value="2000">Up to $2,000</option>
+            <option value="3500">Up to $3,500</option>
+            <option value="5000">$3,500 – $4,000+</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn btn-fire" style="width:100%;" onclick="runBreedQuiz()">Show My Match</button>
+      <div id="quiz-result" style="margin-top:1rem;"></div>
+    </div>
+  </div>
+
+  <!-- FACETIME SCHEDULER MODAL -->
+  <div class="modal-backdrop" id="facetime-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" class="modal-close" onclick="closeModal('facetime-modal')" aria-label="Close">×</button>
+      <span class="eyebrow">See Your Puppy Live</span>
+      <h2 style="font-size:1.65rem;margin-bottom:0.5rem;">Book a Live FaceTime Call 📱</h2>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">See your puppy in real time, ask questions, and feel 100% confident before placing your deposit.</p>
+      <form onsubmit="submitFaceTime(event)">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="ft-name">Your Name</label>
+            <input type="text" id="ft-name" class="input-dark" required placeholder="Full name" />
+          </div>
+          <div class="form-field">
+            <label for="ft-phone">FaceTime / WhatsApp Number</label>
+            <input type="tel" id="ft-phone" class="input-dark" required placeholder="(336) 555-0199" />
+          </div>
+          <div class="form-field">
+            <label for="ft-pup">Puppy / Stud of Interest</label>
+            <select id="ft-pup" class="select-dark"></select>
+          </div>
+          <div class="form-field">
+            <label for="ft-time">Preferred Time Window (EST)</label>
+            <select id="ft-time" class="select-dark">
+              <option>Morning (10am – 12pm EST)</option>
+              <option>Afternoon (1pm – 4pm EST)</option>
+              <option>Evening (5pm – 8pm EST)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-fire" style="width:100%;">Request Live FaceTime</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- BUYER PORTAL MODAL (Feature 8) -->
+  <div class="modal-backdrop" id="buyer-portal-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" class="modal-close" onclick="closeModal('buyer-portal-modal')" aria-label="Close">×</button>
+      <span class="eyebrow">Reserved Families</span>
+      <h2 style="font-size:1.65rem;margin-bottom:0.35rem;">My Fire Exotics Pup Portal 🐾</h2>
+      <p style="color:var(--text-muted);font-size:0.86rem;margin-bottom:0.9rem;">
+        Enter your Reservation Ref ID (e.g. demo <code>FE-2026-7621</code>) to check your balance, growth milestones, and contract.
+      </p>
+      <form onsubmit="lookupBuyerPortal(event)" style="display:flex;gap:0.5rem;margin-bottom:1rem;">
+        <input type="text" id="bp-ref-input" class="input-dark" style="flex:1;" required placeholder="FE-2026-XXXX" value="FE-2026-7621" />
+        <button type="submit" class="btn btn-fire btn-sm">Open Portal</button>
+      </form>
+      <div id="bp-result"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN PIN LOGIN MODAL -->
+  <div class="modal-backdrop" id="admin-pin-modal" role="dialog" aria-modal="true">
+    <div class="modal-card" style="width:min(400px,100%);">
+      <button type="button" class="modal-close" onclick="closeModal('admin-pin-modal')" aria-label="Close">×</button>
+      <span class="eyebrow">Kennel Operations</span>
+      <h2 style="font-size:1.5rem;margin-bottom:0.35rem;">Fire Exotics Admin Login 🔐</h2>
+      <p style="color:var(--text-muted);font-size:0.86rem;margin-bottom:0.9rem;">Enter your 4-digit kennel PIN to manage pups, photos, pricing, orders &amp; analytics.</p>
+      <form onsubmit="submitAdminPin(event)">
+        <input type="password" id="admin-pin-input" class="input-dark" style="width:100%;font-size:1.25rem;letter-spacing:0.35em;text-align:center;" maxlength="6" required placeholder="••••" />
+        <div id="admin-pin-error" style="color:#ff5b3b;font-size:0.82rem;margin:0.45rem 0;min-height:1.1rem;"></div>
+        <button type="submit" class="btn btn-fire" style="width:100%;">Unlock Admin Portal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADMIN FULL-SCREEN PORTAL -->
+  <div class="admin-portal" id="admin-portal" role="dialog" aria-modal="true">
+    <div class="admin-header">
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <img src="assets/images/logo-transparent.png" alt="Fire Exotics" style="height:36px;" />
+        <div>
+          <strong class="fire-gradient-text" style="font-size:1.05rem;">FIRE EXOTICS ADMIN</strong>
+          <div style="font-size:0.74rem;color:var(--text-muted);">Kennel Manager &amp; Data Intelligence</div>
+        </div>
+      </div>
+      <div class="admin-nav">
+        <button type="button" class="admin-nav-btn active" data-tab="analytics" onclick="switchAdminTab('analytics')">📊 Analytics Overload</button>
+        <button type="button" class="admin-nav-btn" data-tab="pups" onclick="switchAdminTab('pups')">🐶 Manage Pups &amp; Photos</button>
+        <button type="button" class="admin-nav-btn" data-tab="orders" onclick="switchAdminTab('orders')">📦 Orders &amp; VIP Leads</button>
+        <button type="button" class="admin-nav-btn" data-tab="kennel" onclick="switchAdminTab('kennel')">⚙️ Studs &amp; Settings</button>
+      </div>
+      <button type="button" class="btn btn-outline-fire btn-sm" onclick="closeAdminPortal()">Exit Admin ×</button>
+    </div>
+    <div class="admin-body" id="admin-body"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="store.js"></script>
+  <script src="admin.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

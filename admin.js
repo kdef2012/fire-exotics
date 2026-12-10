@@ -1,0 +1,637 @@
+(function () {
+  const ADMIN_PIN = '7621';
+  let isAuthed = false;
+  let activeAdminTab = 'analytics';
+  let analyticsMode = 'combined'; // 'combined' | 'live'
+  let editingPupGallery = [];
+
+  const fmtMoney = (n) => '$' + Number(n || 0).toLocaleString('en-US');
+
+  // --- PIN Modal ---
+  window.openAdminLogin = function (e) {
+    if (e) e.preventDefault();
+    if (isAuthed) {
+      openAdminPortal();
+      return;
+    }
+    document.getElementById('admin-pin-input').value = '';
+    document.getElementById('admin-pin-error').textContent = '';
+    document.getElementById('admin-pin-modal').classList.add('open');
+    setTimeout(() => document.getElementById('admin-pin-input').focus(), 80);
+  };
+
+  window.submitAdminPin = function (e) {
+    e.preventDefault();
+    const val = document.getElementById('admin-pin-input').value.trim();
+    if (val === ADMIN_PIN) {
+      isAuthed = true;
+      document.getElementById('admin-pin-modal').classList.remove('open');
+      openAdminPortal();
+    } else {
+      document.getElementById('admin-pin-error').textContent = 'Incorrect PIN. Please try again.';
+    }
+  };
+
+  window.openAdminPortal = function () {
+    document.getElementById('admin-portal').classList.add('open');
+    renderAdminPortal();
+  };
+
+  window.closeAdminPortal = function () {
+    document.getElementById('admin-portal').classList.remove('open');
+  };
+
+  window.switchAdminTab = function (tab) {
+    activeAdminTab = tab;
+    renderAdminPortal();
+  };
+
+  window.setAnalyticsMode = function (mode) {
+    analyticsMode = mode;
+    renderAdminPortal();
+  };
+
+  // --- Main Admin Renderer ---
+  window.renderAdminPortal = function () {
+    const portal = document.getElementById('admin-portal');
+    if (!portal.classList.contains('open')) return;
+
+    document.querySelectorAll('.admin-nav-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === activeAdminTab);
+    });
+
+    const body = document.getElementById('admin-body');
+    if (activeAdminTab === 'analytics') renderAnalytics(body);
+    else if (activeAdminTab === 'pups') renderAdminPups(body);
+    else if (activeAdminTab === 'orders') renderAdminOrders(body);
+    else if (activeAdminTab === 'kennel') renderAdminKennel(body);
+  };
+
+  // --- 1. DATA-OVERLOAD ANALYTICS PORTAL ---
+  function computeAnalytics() {
+    const state = window.FIRE_STORE.getState();
+    const seed = window.FIRE_DATA.SEED_TELEMETRY;
+    const events = state.events || [];
+    const orders = state.orders || [];
+    const useSeed = analyticsMode === 'combined';
+
+    // Monthly
+    const months = seed.monthly.map((m) => ({ ...m }));
+    if (!useSeed) months.forEach((m) => { m.views = 0; m.inquiries = 0; m.orders = 0; m.revenue = 0; });
+    events.forEach((ev) => {
+      const m = months[ev.month];
+      if (!m) return;
+      if (ev.type === 'pageview') m.views++;
+      if (ev.type === 'facetime' || ev.type === 'vip_signup' || ev.type === 'pup_detail') m.inquiries++;
+      if (ev.type === 'order') {
+        m.orders++;
+        m.revenue += Number(ev.payload.totalPrice || 0);
+      }
+    });
+
+    // Day of week (map JS getDay 0=Sun..6=Sat to Mon..Sun index 0..6)
+    const days = seed.byDay.map((d) => ({ ...d }));
+    if (!useSeed) days.forEach((d) => { d.views = 0; d.orders = 0; });
+    events.forEach((ev) => {
+      const idx = ev.day === 0 ? 6 : ev.day - 1;
+      if (ev.type === 'pageview' || ev.type === 'pup_detail') days[idx].views++;
+      if (ev.type === 'order') days[idx].orders++;
+    });
+
+    // Hour of day (0..23)
+    const hours = useSeed ? [...seed.byHour] : new Array(24).fill(0);
+    events.forEach((ev) => {
+      if (typeof ev.hour === 'number') hours[ev.hour]++;
+    });
+
+    // State breakdown + breed preference
+    const stateMap = {};
+    if (useSeed) {
+      seed.byState.forEach((s) => { stateMap[s.state] = { ...s }; });
+    }
+    orders.forEach((o) => {
+      if (o.refId === 'FE-2026-7621' && useSeed) return; // avoid double counting sample
+      const st = (o.buyerState || 'NC').toUpperCase();
+      if (!stateMap[st]) stateMap[st] = { state: st, buyers: 0, revenue: 0, microBully: 0, toyPoodle: 0, frenchBulldog: 0 };
+      stateMap[st].buyers++;
+      stateMap[st].revenue += Number(o.totalPrice || 0);
+      const b = (o.breed || '').toLowerCase();
+      if (b.includes('bully')) stateMap[st].microBully++;
+      else if (b.includes('poodle')) stateMap[st].toyPoodle++;
+      else stateMap[st].frenchBulldog++;
+    });
+    const stateRows = Object.values(stateMap).sort((a, b) => b.revenue - a.revenue);
+
+    // Pup popularity
+    const popMap = {};
+    state.pups.forEach((p) => {
+      const base = useSeed && seed.pupPopularity[p.id] ? seed.pupPopularity[p.id] : { views: 0, details: 0, checkouts: 0 };
+      popMap[p.id] = { id: p.id, name: p.name, breed: p.breed, price: p.price, ...base };
+    });
+    state.studs.forEach((s) => {
+      const base = useSeed && seed.pupPopularity[s.id] ? seed.pupPopularity[s.id] : { views: 0, details: 0, checkouts: 0 };
+      popMap[s.id] = { id: s.id, name: s.name, breed: s.breed, price: s.studFee, ...base };
+    });
+    events.forEach((ev) => {
+      const id = ev.payload && ev.payload.itemId;
+      if (!id || !popMap[id]) return;
+      if (ev.type === 'pup_detail') { popMap[id].details++; popMap[id].views++; }
+      if (ev.type === 'checkout_start') popMap[id].checkouts++;
+      if (ev.type === 'order') popMap[id].checkouts++;
+    });
+    const pupRows = Object.values(popMap).sort((a, b) => (b.details + b.checkouts * 5) - (a.details + a.checkouts * 5));
+
+    // Totals & KPIs
+    const totalViews = months.reduce((s, m) => s + m.views, 0);
+    const totalOrders = months.reduce((s, m) => s + m.orders, 0);
+    const totalRevenue = months.reduce((s, m) => s + m.revenue, 0);
+    const depositsCollected = orders.reduce((s, o) => s + Number(o.amountPaid || 0), 0) + (useSeed ? 68500 : 0);
+    const pendingBalances = orders.reduce((s, o) => s + Number(o.balanceDue || 0), 0);
+    const kitCount = orders.filter((o) => o.starterKit).length + (useSeed ? 44 : 0);
+    const kitBase = orders.length + (useSeed ? 120 : 0);
+    const kitRate = kitBase ? Math.round((kitCount / kitBase) * 100) : 0;
+    const convRate = totalViews ? ((totalOrders / totalViews) * 100).toFixed(2) : '0.00';
+    const avgOrder = totalOrders ? Math.round(totalRevenue / totalOrders) : 0;
+
+    // Peak summaries
+    const busiestMonth = [...months].sort((a, b) => b.revenue - a.revenue)[0];
+    const busiestDay = [...days].sort((a, b) => b.views - a.views)[0];
+    const peakHourIdx = hours.indexOf(Math.max(...hours));
+    const fmtHour = (h) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
+
+    // Payment methods
+    const methodCounts = useSeed
+      ? { Zelle: 52, 'Cash App': 41, Venmo: 24, 'Card / Apple Pay / Financing': 19, 'Cash (In-Person)': 15 }
+      : {};
+    orders.forEach((o) => {
+      if (o.refId === 'FE-2026-7621' && useSeed) return;
+      methodCounts[o.method] = (methodCounts[o.method] || 0) + 1;
+    });
+
+    // Search terms
+    const searches = events.filter((e) => e.type === 'search' && e.payload.q).map((e) => e.payload.q);
+
+    return {
+      months, days, hours, stateRows, pupRows, totalViews, totalOrders, totalRevenue,
+      depositsCollected, pendingBalances, kitRate, convRate, avgOrder,
+      busiestMonth, busiestDay, peakHourLabel: fmtHour(peakHourIdx),
+      methodCounts, searches,
+      repeatCustomers: useSeed ? seed.repeatCustomers : [],
+      vipCount: state.vip.length,
+      facetimeCount: state.facetime.length,
+      recentEvents: [...events].reverse().slice(0, 12)
+    };
+  }
+
+  function drawBarChart(canvasId, labels, values, colorStart, colorEnd) {
+    const c = document.getElementById(canvasId);
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const w = c.width = c.parentElement.clientWidth - 24;
+    const h = c.height = 190;
+    ctx.clearRect(0, 0, w, h);
+
+    const max = Math.max(...values, 1);
+    const padB = 26;
+    const padT = 16;
+    const chartH = h - padB - padT;
+    const barW = Math.max(8, (w / labels.length) * 0.62);
+    const gap = w / labels.length;
+
+    values.forEach((v, i) => {
+      const bh = (v / max) * chartH;
+      const x = i * gap + (gap - barW) / 2;
+      const y = h - padB - bh;
+      const grad = ctx.createLinearGradient(0, y, 0, h - padB);
+      grad.addColorStop(0, colorStart);
+      grad.addColorStop(1, colorEnd);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x, y, barW, bh, [5, 5, 0, 0]) : ctx.fillRect(x, y, barW, bh);
+      ctx.fill();
+
+      ctx.fillStyle = '#b8aba3';
+      ctx.font = '11px Plus Jakarta Sans, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(labels[i], x + barW / 2, h - 8);
+    });
+  }
+
+  function renderAnalytics(container) {
+    const d = computeAnalytics();
+    container.innerHTML = `
+      <div class="admin-toolbar">
+        <div>
+          <h3 style="font-size:1.35rem;">🔥 Fire Exotics Business &amp; Customer Intelligence</h3>
+          <p style="font-size:0.84rem;color:var(--text-muted);">
+            Peak Month: <strong style="color:var(--fire-gold);">${d.busiestMonth.month}</strong> •
+            Peak Day: <strong style="color:var(--fire-gold);">${d.busiestDay.day}</strong> •
+            Peak Hour: <strong style="color:var(--fire-gold);">${d.peakHourLabel}</strong> •
+            Top Pup/Stud: <strong style="color:var(--fire-gold);">${d.pupRows[0]?.name || '—'}</strong>
+          </p>
+        </div>
+        <div style="display:flex;gap:0.45rem;">
+          <button class="pill-btn ${analyticsMode === 'combined' ? 'active' : ''}" onclick="setAnalyticsMode('combined')">All-Time + Live</button>
+          <button class="pill-btn ${analyticsMode === 'live' ? 'active' : ''}" onclick="setAnalyticsMode('live')">Live Session Only</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><span>Total Revenue</span><strong>${fmtMoney(d.totalRevenue)}</strong><small>${d.totalOrders} total orders</small></div>
+        <div class="kpi-card"><span>Deposits Collected</span><strong>${fmtMoney(d.depositsCollected)}</strong><small>Pending Bal: ${fmtMoney(d.pendingBalances)}</small></div>
+        <div class="kpi-card"><span>Avg Order Value</span><strong>${fmtMoney(d.avgOrder)}</strong><small>Starter Kit Attach: ${d.kitRate}%</small></div>
+        <div class="kpi-card"><span>Site Views &amp; Conv.</span><strong>${d.totalViews.toLocaleString()}</strong><small>${d.convRate}% order conversion</small></div>
+        <div class="kpi-card"><span>Busiest Month</span><strong>${d.busiestMonth.month}</strong><small>${fmtMoney(d.busiestMonth.revenue)} rev</small></div>
+        <div class="kpi-card"><span>Busiest Day / Hour</span><strong>${d.busiestDay.day} @ ${d.peakHourLabel}</strong><small>${d.busiestDay.views.toLocaleString()} peak views</small></div>
+        <div class="kpi-card"><span>VIP List &amp; FaceTime</span><strong>${d.vipCount} VIP • ${d.facetimeCount} FT</strong><small>Live captured leads</small></div>
+        <div class="kpi-card"><span>Repeat Buyers</span><strong>${d.repeatCustomers.length}</strong><small>Multi-pup / stud clients</small></div>
+      </div>
+
+      <div class="admin-charts-grid">
+        <div class="admin-panel">
+          <h4>📅 Busiest Months (Revenue $)</h4>
+          <canvas id="chart-months"></canvas>
+        </div>
+        <div class="admin-panel">
+          <h4>📆 Busiest Days of Week (Traffic)</h4>
+          <canvas id="chart-days"></canvas>
+        </div>
+      </div>
+
+      <div class="admin-panel" style="margin-top:1rem;">
+        <h4>⏰ Busiest Hours of Day (24-Hour Customer Activity Heatmap)</h4>
+        <canvas id="chart-hours"></canvas>
+      </div>
+
+      <div class="admin-charts-grid" style="margin-top:1rem;">
+        <div class="admin-panel">
+          <h4>🗺️ Customer Geography &amp; Breed Preference by State</h4>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>State</th><th>Buyers</th><th>Revenue</th><th>Micro Bully</th><th>Toy Poodle</th><th>Frenchie</th><th>Top Breed</th></tr></thead>
+              <tbody>
+                ${d.stateRows.map((s) => {
+                  const top = s.microBully >= s.toyPoodle && s.microBully >= s.frenchBulldog ? 'Micro Bully' :
+                    (s.toyPoodle >= s.frenchBulldog ? 'Toy Poodle' : 'French Bulldog');
+                  return `<tr>
+                    <td><strong>${s.state}</strong></td>
+                    <td>${s.buyers}</td>
+                    <td>${fmtMoney(s.revenue)}</td>
+                    <td>${s.microBully}</td>
+                    <td>${s.toyPoodle}</td>
+                    <td>${s.frenchBulldog}</td>
+                    <td><span class="trait-tag">${top}</span></td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <h4>🏆 Most Popular Pups &amp; Studs</h4>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Name</th><th>Breed</th><th>Views</th><th>Detail Opens</th><th>Checkouts</th></tr></thead>
+              <tbody>
+                ${d.pupRows.map((p) => `<tr>
+                  <td><strong>${p.name}</strong></td>
+                  <td>${p.breed}</td>
+                  <td>${p.views}</td>
+                  <td>${p.details}</td>
+                  <td><strong style="color:var(--fire-gold);">${p.checkouts}</strong></td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-charts-grid" style="margin-top:1rem;">
+        <div class="admin-panel">
+          <h4>🔁 Repeat Customers Leaderboard</h4>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Customer</th><th>State</th><th>Orders</th><th>Lifetime Spend</th><th>Favorite</th></tr></thead>
+              <tbody>
+                ${d.repeatCustomers.map((c) => `<tr>
+                  <td><strong>${c.name}</strong></td><td>${c.state}</td><td>${c.orders}</td>
+                  <td style="color:var(--fire-gold);font-weight:700;">${fmtMoney(c.totalSpent)}</td><td>${c.favorite}</td>
+                </tr>`).join('') || '<tr><td colspan="5">No repeat customers in live-only mode yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="admin-panel">
+          <h4>💳 Payment Methods &amp; Live Event Stream</h4>
+          <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:0.85rem;">
+            ${Object.entries(d.methodCounts).map(([m, c]) => `<span class="trait-tag">${m}: <strong>${c}</strong></span>`).join('')}
+          </div>
+          <div style="font-size:0.8rem;color:var(--text-muted);max-height:150px;overflow-y:auto;">
+            ${d.recentEvents.map((ev) => `<div>• <code>${ev.type}</code> ${JSON.stringify(ev.payload)} <span style="opacity:0.6;">(${new Date(ev.ts).toLocaleTimeString()})</span></div>`).join('') || 'No live events yet.'}
+          </div>
+        </div>
+      </div>
+    `;
+
+    requestAnimationFrame(() => {
+      drawBarChart('chart-months', d.months.map((m) => m.month), d.months.map((m) => m.revenue), '#ffb830', '#ff2e00');
+      drawBarChart('chart-days', d.days.map((x) => x.day), d.days.map((x) => x.views), '#ff8c00', '#b81d00');
+      drawBarChart('chart-hours', d.hours.map((_, i) => i % 3 === 0 ? `${i}h` : ''), d.hours, '#ffd056', '#ff4500');
+    });
+  }
+
+  // --- 2. MANAGE PUPS TAB (CRUD + Photo Upload) ---
+  function renderAdminPups(container, editId = null) {
+    const state = window.FIRE_STORE.getState();
+    const editing = editId ? state.pups.find((p) => p.id === editId) : null;
+    if (editing && !editingPupGallery.length) {
+      editingPupGallery = [...(editing.gallery || [editing.image])];
+    }
+
+    container.innerHTML = `
+      <div class="admin-charts-grid" style="grid-template-columns: 1fr 1.15fr;align-items:start;">
+        <form class="admin-panel" onsubmit="saveAdminPup(event)">
+          <h4>${editing ? `Edit Pup: ${editing.name}` : '➕ Add New Puppy'}</h4>
+          <input type="hidden" id="ap-id" value="${editing ? editing.id : ''}" />
+          <div class="form-grid">
+            <div class="form-field"><label>Name</label><input id="ap-name" class="input-dark" required value="${editing ? editing.name : ''}" placeholder="e.g. Blaze" /></div>
+            <div class="form-field"><label>Breed</label>
+              <select id="ap-breed" class="select-dark">
+                <option value="Micro Bully|micro-bully" ${editing?.breedCategory === 'micro-bully' ? 'selected' : ''}>Micro Bully</option>
+                <option value="Nano Bully|micro-bully" ${editing?.breed === 'Nano Bully' ? 'selected' : ''}>Nano Bully</option>
+                <option value="Toy Poodle|toy-poodle" ${editing?.breedCategory === 'toy-poodle' ? 'selected' : ''}>Toy Poodle</option>
+                <option value="Miniature Poodle|toy-poodle" ${editing?.breed === 'Miniature Poodle' ? 'selected' : ''}>Miniature Poodle</option>
+                <option value="French Bulldog|french-bulldog" ${editing?.breedCategory === 'french-bulldog' ? 'selected' : ''}>French Bulldog</option>
+                <option value="Doberman|doberman" ${editing?.breedCategory === 'doberman' ? 'selected' : ''}>Doberman</option>
+              </select>
+            </div>
+            <div class="form-field"><label>Sex</label>
+              <select id="ap-sex" class="select-dark">
+                <option ${editing?.sex === 'Male' ? 'selected' : ''}>Male</option>
+                <option ${editing?.sex === 'Female' ? 'selected' : ''}>Female</option>
+              </select>
+            </div>
+            <div class="form-field"><label>Price ($)</label><input type="number" id="ap-price" class="input-dark" required value="${editing ? editing.price : 3000}" /></div>
+            <div class="form-field"><label>Color</label><input id="ap-color" class="input-dark" required value="${editing ? editing.color : ''}" placeholder="Chocolate Tri" /></div>
+            <div class="form-field"><label>Eyes</label><input id="ap-eyes" class="input-dark" value="${editing ? editing.eyes : 'Blue Eyes'}" /></div>
+            <div class="form-field"><label>DOB Display</label><input id="ap-dob" class="input-dark" value="${editing ? editing.dobDisplay : 'December 1, 2026'}" /></div>
+            <div class="form-field"><label>Go-Home Display</label><input id="ap-gohome" class="input-dark" value="${editing ? editing.goHomeDisplay : 'January 26, 2027'}" /></div>
+            <div class="form-field"><label>Status Badge</label>
+              <select id="ap-status" class="select-dark">
+                <option ${editing?.status === 'Available Now' ? 'selected' : ''}>Available Now</option>
+                <option ${editing?.status === 'Ready Dec 16' ? 'selected' : ''}>Ready Dec 16</option>
+                <option ${editing?.status === 'Reserve for Jan 23' ? 'selected' : ''}>Reserve for Jan 23</option>
+                <option ${editing?.status === 'Deposit Placed' ? 'selected' : ''}>Deposit Placed</option>
+                <option ${editing?.status === 'Sold' ? 'selected' : ''}>Sold</option>
+              </select>
+            </div>
+            <div class="form-field"><label>Traits (comma separated)</label><input id="ap-traits" class="input-dark" value="${editing ? editing.traits.join(', ') : 'Vet Checked, Thick Bone, Family Raised'}" /></div>
+            <div class="form-field full"><label>Bio / Description</label><textarea id="ap-bio" rows="3" class="textarea-dark" required>${editing ? editing.bio : ''}</textarea></div>
+            <div class="form-field full">
+              <label>Upload Puppy Pictures (Add 1 or more)</label>
+              <input type="file" id="ap-files" accept="image/*" multiple class="input-dark" onchange="handlePupImageUpload(event)" />
+              <div id="ap-gallery-preview" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:0.6rem;">
+            <button type="submit" class="btn btn-fire btn-sm">${editing ? 'Save Changes' : 'Publish Puppy'}</button>
+            ${editing ? `<button type="button" class="btn btn-ghost btn-sm" onclick="cancelEditPup()">Cancel</button>` : ''}
+          </div>
+        </form>
+
+        <div class="admin-panel">
+          <h4>Current Puppies (${state.pups.length})</h4>
+          <div style="display:grid;gap:0.65rem;max-height:600px;overflow-y:auto;">
+            ${state.pups.map((p) => `
+              <div style="display:flex;align-items:center;gap:0.75rem;padding:0.6rem;background:#0d0807;border:1px solid var(--border-ember);border-radius:10px;">
+                <img src="${p.image}" alt="${p.name}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;" />
+                <div style="flex:1;min-width:0;">
+                  <strong>${p.name}</strong> <span style="color:var(--fire-gold);font-weight:700;">${fmtMoney(p.price)}</span>
+                  <div style="font-size:0.78rem;color:var(--text-muted);">${p.breed} • ${p.sex} • ${p.status} (${(p.gallery || [p.image]).length} photos)</div>
+                </div>
+                <button type="button" class="btn btn-outline-fire btn-sm" onclick="startEditPup('${p.id}')">Edit</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="deleteAdminPup('${p.id}')">🗑</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    renderGalleryPreview();
+  }
+
+  function renderGalleryPreview() {
+    const el = document.getElementById('ap-gallery-preview');
+    if (!el) return;
+    el.innerHTML = editingPupGallery.map((src, i) => `
+      <div style="position:relative;">
+        <img src="${src}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--fire-orange);" />
+        <button type="button" onclick="removeGalleryImg(${i})" style="position:absolute;top:-5px;right:-5px;background:#ff2e00;color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:11px;cursor:pointer;">×</button>
+      </div>
+    `).join('');
+  }
+
+  window.handlePupImageUpload = function (e) {
+    const files = [...(e.target.files || [])];
+    files.forEach((f) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        editingPupGallery.push(ev.target.result);
+        renderGalleryPreview();
+      };
+      reader.readAsDataURL(f);
+    });
+  };
+
+  window.removeGalleryImg = function (idx) {
+    editingPupGallery.splice(idx, 1);
+    renderGalleryPreview();
+  };
+
+  window.startEditPup = function (id) {
+    const p = window.FIRE_STORE.getState().pups.find((x) => x.id === id);
+    editingPupGallery = p ? [...(p.gallery || [p.image])] : [];
+    renderAdminPups(document.getElementById('admin-body'), id);
+  };
+
+  window.cancelEditPup = function () {
+    editingPupGallery = [];
+    renderAdminPups(document.getElementById('admin-body'), null);
+  };
+
+  window.saveAdminPup = function (e) {
+    e.preventDefault();
+    const existingId = document.getElementById('ap-id').value;
+    const name = document.getElementById('ap-name').value.trim();
+    const [breed, breedCategory] = document.getElementById('ap-breed').value.split('|');
+    const id = existingId || name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(Math.random() * 999);
+    const gallery = editingPupGallery.length ? [...editingPupGallery] : ['assets/images/khaos.jpg'];
+
+    window.FIRE_STORE.savePup({
+      id,
+      name,
+      breed,
+      breedCategory,
+      sex: document.getElementById('ap-sex').value,
+      color: document.getElementById('ap-color').value.trim(),
+      eyes: document.getElementById('ap-eyes').value.trim(),
+      dob: '2026-12-01',
+      dobDisplay: document.getElementById('ap-dob').value.trim(),
+      goHome: '2027-01-26',
+      goHomeDisplay: document.getElementById('ap-gohome').value.trim(),
+      price: Number(document.getElementById('ap-price').value),
+      deposit: window.FIRE_STORE.getState().settings.depositAmount,
+      status: document.getElementById('ap-status').value,
+      image: gallery[0],
+      gallery,
+      tagline: document.getElementById('ap-bio').value.trim().slice(0, 65) + '...',
+      bio: document.getElementById('ap-bio').value.trim(),
+      traits: document.getElementById('ap-traits').value.split(',').map((s) => s.trim()).filter(Boolean)
+    });
+
+    editingPupGallery = [];
+    renderAdminPups(document.getElementById('admin-body'), null);
+  };
+
+  window.deleteAdminPup = function (id) {
+    if (!confirm('Remove this puppy from listings?')) return;
+    window.FIRE_STORE.deletePup(id);
+    renderAdminPups(document.getElementById('admin-body'), null);
+  };
+
+  // --- 3. ORDERS, MILESTONES & VIP LEADS ---
+  function renderAdminOrders(container) {
+    const state = window.FIRE_STORE.getState();
+    container.innerHTML = `
+      <div class="admin-toolbar">
+        <h3>📦 Reservations, Buyer Milestones &amp; VIP Leads</h3>
+        <button type="button" class="btn btn-outline-fire btn-sm" onclick="exportOrdersCsv()">Export Orders CSV</button>
+      </div>
+      <div class="admin-panel" style="margin-bottom:1rem;">
+        <h4>Active Orders &amp; Deposits (${state.orders.length})</h4>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Ref ID</th><th>Pup/Stud</th><th>Buyer (State)</th><th>Paid / Total</th><th>Method</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${state.orders.map((o) => `<tr>
+                <td><code>${o.refId}</code></td>
+                <td><strong>${o.itemName}</strong></td>
+                <td>${o.buyerName} (${o.buyerState || 'NC'})</td>
+                <td>${fmtMoney(o.amountPaid)} / ${fmtMoney(o.totalPrice)}</td>
+                <td>${o.method}</td>
+                <td><span class="trait-tag">${o.status}</span></td>
+                <td style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-fire btn-sm" onclick="confirmOrderPayment('${o.refId}')">Confirm Paid</button>
+                  <button type="button" class="btn btn-outline-fire btn-sm" onclick="addOrderMilestone('${o.refId}')">+ Milestone</button>
+                </td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-charts-grid">
+        <div class="admin-panel">
+          <h4>🔥 VIP Litter Drop Leads (${state.vip.length})</h4>
+          <div style="font-size:0.84rem;color:var(--text-muted);display:grid;gap:0.45rem;">
+            ${state.vip.map((v) => `<div><strong>${v.name}</strong> (${v.state}) — ${v.breed} • ${v.contact} ${v.priorityPass ? '<span class="trait-tag">$250 Priority Pass</span>' : ''}</div>`).join('') || 'No VIP signups yet.'}
+          </div>
+        </div>
+        <div class="admin-panel">
+          <h4>📱 FaceTime Requests (${state.facetime.length})</h4>
+          <div style="font-size:0.84rem;color:var(--text-muted);display:grid;gap:0.45rem;">
+            ${state.facetime.map((f) => `<div><strong>${f.name}</strong> — ${f.pup} (${f.time}) • ${f.phone}</div>`).join('') || 'No FaceTime requests yet.'}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  window.confirmOrderPayment = function (refId) {
+    window.FIRE_STORE.updateOrder(refId, { status: 'Confirmed Paid / Active' });
+    renderAdminOrders(document.getElementById('admin-body'));
+  };
+
+  window.addOrderMilestone = function (refId) {
+    const title = prompt('Milestone title (e.g. "8-Week Vet Check & Shots"):');
+    if (!title) return;
+    const note = prompt('Update note for the buyer portal (e.g. "6.2 lbs — cleared for go-home!"):') || '';
+    const order = window.FIRE_STORE.findOrder(refId);
+    if (!order) return;
+    const milestones = [...(order.milestones || []), { date: new Date().toISOString().slice(0, 10), title, note }];
+    window.FIRE_STORE.updateOrder(refId, { milestones });
+    renderAdminOrders(document.getElementById('admin-body'));
+  };
+
+  window.exportOrdersCsv = function () {
+    const orders = window.FIRE_STORE.getState().orders;
+    const rows = [['RefID', 'Item', 'Breed', 'Buyer', 'State', 'Method', 'Paid', 'Total', 'Status']];
+    orders.forEach((o) => rows.push([o.refId, o.itemName, o.breed, o.buyerName, o.buyerState, o.method, o.amountPaid, o.totalPrice, o.status]));
+    const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'fire-exotics-orders.csv';
+    a.click();
+  };
+
+  // --- 4. KENNEL SETTINGS & STUDS ---
+  function renderAdminKennel(container) {
+    const state = window.FIRE_STORE.getState();
+    const s = state.settings;
+    const stud = state.studs[0];
+    container.innerHTML = `
+      <div class="admin-charts-grid">
+        <form class="admin-panel" onsubmit="saveKennelSettings(event)">
+          <h4>⚙️ Payment Handles &amp; Pricing Settings</h4>
+          <div class="form-grid">
+            <div class="form-field"><label>Standard Deposit ($)</label><input type="number" id="ks-dep" class="input-dark" value="${s.depositAmount}" /></div>
+            <div class="form-field"><label>Go-Home Starter Kit ($)</label><input type="number" id="ks-kit" class="input-dark" value="${s.starterKitPrice}" /></div>
+            <div class="form-field"><label>Cash App Handle</label><input id="ks-ca" class="input-dark" value="${s.cashApp}" /></div>
+            <div class="form-field"><label>Venmo Handle</label><input id="ks-ve" class="input-dark" value="${s.venmo}" /></div>
+            <div class="form-field full"><label>Zelle Email / Phone</label><input id="ks-ze" class="input-dark" value="${s.zelle}" /></div>
+          </div>
+          <button type="submit" class="btn btn-fire btn-sm">Save Kennel Settings</button>
+        </form>
+
+        <form class="admin-panel" onsubmit="saveAdminStud(event)">
+          <h4>🧬 Stud Pricing &amp; Bio (${stud.name})</h4>
+          <div class="form-grid">
+            <div class="form-field"><label>Stud Fee ($)</label><input type="number" id="st-fee" class="input-dark" value="${stud.studFee}" /></div>
+            <div class="form-field"><label>Lock-In Deposit ($)</label><input type="number" id="st-lock" class="input-dark" value="${stud.lockInFee}" /></div>
+            <div class="form-field full"><label>DNA String</label><input id="st-dna" class="input-dark" value="${stud.dna}" /></div>
+            <div class="form-field full"><label>Bio</label><textarea id="st-bio" rows="3" class="textarea-dark">${stud.bio}</textarea></div>
+          </div>
+          <button type="submit" class="btn btn-fire btn-sm">Update Stud</button>
+        </form>
+      </div>
+      <div style="margin-top:1rem;text-align:right;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="window.FIRE_STORE.resetDemoData()">Reset All Local Demo Data</button>
+      </div>
+    `;
+  }
+
+  window.saveKennelSettings = function (e) {
+    e.preventDefault();
+    window.FIRE_STORE.updateSettings({
+      depositAmount: Number(document.getElementById('ks-dep').value),
+      starterKitPrice: Number(document.getElementById('ks-kit').value),
+      cashApp: document.getElementById('ks-ca').value.trim(),
+      venmo: document.getElementById('ks-ve').value.trim(),
+      zelle: document.getElementById('ks-ze').value.trim()
+    });
+    alert('Kennel settings saved!');
+  };
+
+  window.saveAdminStud = function (e) {
+    e.preventDefault();
+    const stud = { ...window.FIRE_STORE.getState().studs[0] };
+    stud.studFee = Number(document.getElementById('st-fee').value);
+    stud.lockInFee = Number(document.getElementById('st-lock').value);
+    stud.dna = document.getElementById('st-dna').value.trim();
+    stud.bio = document.getElementById('st-bio').value.trim();
+    window.FIRE_STORE.saveStud(stud);
+    alert('Stud updated!');
+  };
+})();

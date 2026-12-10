@@ -1,0 +1,186 @@
+(function () {
+  const DATA = window.FIRE_DATA;
+  const KEYS = {
+    pups: 'fe_v2_pups',
+    studs: 'fe_v2_studs',
+    females: 'fe_v2_females',
+    productions: 'fe_v2_productions',
+    orders: 'fe_v2_orders',
+    vip: 'fe_v2_vip',
+    facetime: 'fe_v2_facetime',
+    events: 'fe_v2_events',
+    settings: 'fe_v2_settings'
+  };
+
+  function load(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return JSON.parse(JSON.stringify(fallback));
+  }
+
+  function save(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {
+      console.warn('Storage quota warning:', e);
+    }
+  }
+
+  const defaultSettings = {
+    depositAmount: 500,
+    starterKitPrice: 125,
+    vipPassPrice: 250,
+    cashApp: '$FireExoticsNC',
+    venmo: '@FireExoticsNC',
+    zelle: 'payments@fireexotic.com',
+    phone: '(336) 555-FIRE',
+    email: 'info@fireexotic.com'
+  };
+
+  const state = {
+    pups: load(KEYS.pups, DATA.PUPS.map((p) => ({ ...p, gallery: [p.image] }))),
+    studs: load(KEYS.studs, DATA.STUDS),
+    females: load(KEYS.females, DATA.FEMALES),
+    productions: load(KEYS.productions, DATA.PAST_PRODUCTIONS),
+    orders: load(KEYS.orders, DATA.SEED_TELEMETRY.sampleOrders),
+    vip: load(KEYS.vip, []),
+    facetime: load(KEYS.facetime, []),
+    events: load(KEYS.events, []),
+    settings: load(KEYS.settings, defaultSettings)
+  };
+
+  const listeners = new Set();
+  function notify() {
+    listeners.forEach((fn) => fn(state));
+  }
+
+  window.FIRE_STORE = {
+    getState: () => state,
+    subscribe: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+
+    // --- Pups CRUD ---
+    savePup(pup) {
+      const idx = state.pups.findIndex((p) => p.id === pup.id);
+      if (idx >= 0) state.pups[idx] = pup;
+      else state.pups.unshift(pup);
+      save(KEYS.pups, state.pups);
+      notify();
+    },
+    deletePup(id) {
+      state.pups = state.pups.filter((p) => p.id !== id);
+      save(KEYS.pups, state.pups);
+      notify();
+    },
+
+    // --- Studs CRUD ---
+    saveStud(stud) {
+      const idx = state.studs.findIndex((s) => s.id === stud.id);
+      if (idx >= 0) state.studs[idx] = stud;
+      else state.studs.push(stud);
+      save(KEYS.studs, state.studs);
+      notify();
+    },
+
+    // --- Females & Productions ---
+    saveFemale(fem, idx) {
+      if (typeof idx === 'number' && idx >= 0) state.females[idx] = fem;
+      else state.females.push(fem);
+      save(KEYS.females, state.females);
+      notify();
+    },
+    deleteFemale(idx) {
+      state.females.splice(idx, 1);
+      save(KEYS.females, state.females);
+      notify();
+    },
+    saveProduction(prod, idx) {
+      if (typeof idx === 'number' && idx >= 0) state.productions[idx] = prod;
+      else state.productions.unshift(prod);
+      save(KEYS.productions, state.productions);
+      notify();
+    },
+    deleteProduction(idx) {
+      state.productions.splice(idx, 1);
+      save(KEYS.productions, state.productions);
+      notify();
+    },
+
+    // --- Settings ---
+    updateSettings(patch) {
+      state.settings = { ...state.settings, ...patch };
+      save(KEYS.settings, state.settings);
+      notify();
+    },
+
+    // --- Orders / Buyer Portal ---
+    addOrder(order) {
+      state.orders.unshift(order);
+      save(KEYS.orders, state.orders);
+      this.trackEvent('order', {
+        itemId: order.itemId,
+        breed: order.breed,
+        state: order.buyerState,
+        amount: order.amountPaid,
+        totalPrice: order.totalPrice,
+        method: order.method,
+        starterKit: !!order.starterKit,
+        buyerName: order.buyerName
+      });
+      notify();
+    },
+    updateOrder(refId, patch) {
+      const o = state.orders.find((x) => x.refId.toUpperCase() === refId.toUpperCase());
+      if (!o) return null;
+      Object.assign(o, patch);
+      save(KEYS.orders, state.orders);
+      notify();
+      return o;
+    },
+    findOrder(refId) {
+      if (!refId) return null;
+      return state.orders.find((x) => x.refId.toUpperCase() === refId.trim().toUpperCase()) || null;
+    },
+
+    // --- VIP & FaceTime ---
+    addVip(entry) {
+      state.vip.unshift({ ...entry, createdAt: new Date().toISOString() });
+      save(KEYS.vip, state.vip);
+      this.trackEvent('vip_signup', { breed: entry.breed, state: entry.state, priorityPass: !!entry.priorityPass });
+      notify();
+    },
+    addFaceTime(entry) {
+      state.facetime.unshift({ ...entry, createdAt: new Date().toISOString() });
+      save(KEYS.facetime, state.facetime);
+      this.trackEvent('facetime', { pup: entry.pup, state: entry.state || 'NC' });
+      notify();
+    },
+
+    // --- Live Telemetry ---
+    trackEvent(type, payload = {}) {
+      const now = new Date();
+      state.events.push({
+        type,
+        payload,
+        ts: now.toISOString(),
+        month: now.getMonth(),
+        day: now.getDay(), // 0=Sun..6=Sat
+        hour: now.getHours()
+      });
+      if (state.events.length > 2000) state.events = state.events.slice(-2000);
+      save(KEYS.events, state.events);
+    },
+
+    resetDemoData() {
+      Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+      location.reload();
+    }
+  };
+
+  // Track initial page view
+  window.FIRE_STORE.trackEvent('pageview', { path: location.pathname });
+})();
