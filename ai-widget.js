@@ -53,7 +53,8 @@
         chatHistory.push({ role: 'assistant', content: data.reply });
         appendMsg('assistant', data.reply);
       } else {
-        const fallback = `We're Fire Exotics in Winston-Salem, NC! Any puppy can be reserved with a $500 non-refundable deposit (Cash App, Venmo, Zelle, Cash, or Card), and we offer live FaceTime calls + nationwide delivery. (To enable live Claude AI replies, add ANTHROPIC_API_KEY in Vercel Environment Variables.)`;
+        const errHint = data.error ? ` (${data.error})` : '';
+        const fallback = `We're Fire Exotics in Winston-Salem, NC! Any puppy can be reserved with a $500 non-refundable deposit, and we offer live FaceTime calls + nationwide delivery.${errHint}`;
         appendMsg('assistant', fallback);
       }
     } catch (_) {
