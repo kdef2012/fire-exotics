@@ -3,5 +3,5 @@
 // Option B: Leave blank and configure directly inside Admin -> Studs & Settings!
 window.FIRE_CONFIG = {
   supabaseUrl: 'https://alpnrkhjcaisailrvfrn.supabase.co',
-  supabaseAnonKey: ''
+  supabaseAnonKey: 'sb_publishable_gBVAUk-2p0vl7LUcqIdEFg_M8rZpZaO'
 };
