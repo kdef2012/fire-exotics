@@ -49,7 +49,7 @@ Answer customer questions and comments warmly, accurately, and concisely. Always
         'anthropic-version': '2023-06-01'
       },
       body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-latest',
+        model: process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5',
         max_tokens: 600,
         system: systemPrompt,
         messages: messages.slice(-10)
