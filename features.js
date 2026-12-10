@@ -241,6 +241,7 @@
 
   window.selectRouteHub = function (id) {
     selectedRouteId = id;
+    STORE.trackEvent('route_map_click', { hub: id });
     renderRouteMap();
   };
 

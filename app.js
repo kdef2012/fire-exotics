@@ -211,6 +211,7 @@
       document.querySelectorAll('#breed-filters .pill-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       activeBreed = btn.dataset.breed;
+      STORE.trackEvent('breed_filter', { breed: activeBreed });
       renderPups();
     });
   });

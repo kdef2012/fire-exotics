@@ -171,12 +171,59 @@
       notify();
     },
 
-    // --- Live Telemetry ---
+    // --- Live Telemetry & Auto Visitor State/Geo ---
+    getVisitorMeta() {
+      let vid = localStorage.getItem('fe_visitor_id');
+      if (!vid) {
+        vid = 'v_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        localStorage.setItem('fe_visitor_id', vid);
+      }
+      let geo = {};
+      try { geo = JSON.parse(sessionStorage.getItem('fe_visitor_geo') || '{}'); } catch (_) {}
+      const device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop';
+      return {
+        visitorId: vid,
+        state: geo.state || 'Unknown',
+        city: geo.city || '',
+        device
+      };
+    },
+
+    async initVisitorGeo() {
+      if (sessionStorage.getItem('fe_visitor_geo')) {
+        this.trackEvent('pageview', { path: location.pathname });
+        return;
+      }
+      let resolved = null;
+      // 1. Try Vercel edge geolocation (/api/geo)
+      try {
+        const r = await fetch('/api/geo');
+        if (r.ok) {
+          const g = await r.json();
+          if (g && g.state) resolved = { state: g.state, city: g.city || '' };
+        }
+      } catch (_) {}
+      // 2. If not on Vercel, try ipwho.is
+      if (!resolved) {
+        try {
+          const res = await fetch('https://ipwho.is/?fields=region_code,city,country_code');
+          const g = await res.json();
+          if (g && g.region_code) resolved = { state: g.region_code, city: g.city || '' };
+        } catch (_) {}
+      }
+      if (resolved) {
+        sessionStorage.setItem('fe_visitor_geo', JSON.stringify(resolved));
+      }
+      this.trackEvent('pageview', { path: location.pathname });
+    },
+
     trackEvent(type, payload = {}) {
       const now = new Date();
+      const meta = this.getVisitorMeta();
+      const mergedPayload = { ...meta, ...payload };
       const evObj = {
         type,
-        payload,
+        payload: mergedPayload,
         ts: now.toISOString(),
         month: now.getMonth(),
         day: now.getDay(), // 0=Sun..6=Sat
@@ -194,7 +241,7 @@
     }
   };
 
-  // Track initial page view & sync with Supabase if configured
-  window.FIRE_STORE.trackEvent('pageview', { path: location.pathname });
+  // Detect visitor state & track initial page view + sync with Supabase
+  window.FIRE_STORE.initVisitorGeo();
   window.FIRE_SUPABASE?.bootstrap(window.FIRE_STORE);
 })();

@@ -43,11 +43,12 @@
     async bootstrap(store) {
       if (!sb) return;
       try {
-        const [{ data: pups }, { data: orders }, { data: vips }, { data: fts }] = await Promise.all([
+        const [{ data: pups }, { data: orders }, { data: vips }, { data: fts }, { data: evs }] = await Promise.all([
           sb.from('pups').select('*'),
           sb.from('orders').select('*').order('created_at', { ascending: false }),
           sb.from('vip_leads').select('*').order('created_at', { ascending: false }),
-          sb.from('facetime_requests').select('*').order('created_at', { ascending: false })
+          sb.from('facetime_requests').select('*').order('created_at', { ascending: false }),
+          sb.from('analytics_events').select('*').order('created_at', { ascending: false }).limit(1500)
         ]);
 
         const state = store.getState();
@@ -70,6 +71,16 @@
         }
         if (vips) state.vip = vips;
         if (fts) state.facetime = fts;
+        if (evs && evs.length > 0) {
+          state.events = evs.map((e) => ({
+            type: e.event_type,
+            payload: e.payload || {},
+            ts: e.created_at,
+            month: e.month_idx,
+            day: e.day_idx,
+            hour: e.hour_idx
+          }));
+        }
         store.emit && store.emit();
       } catch (err) {
         console.warn('Supabase sync notice:', err.message);

@@ -31,6 +31,7 @@
 
     appendMsg('user', text);
     chatHistory.push({ role: 'user', content: text });
+    window.FIRE_STORE?.trackEvent('ai_chat', { q: text.slice(0, 80) });
 
     const typing = document.createElement('div');
     typing.className = 'ai-msg assistant';

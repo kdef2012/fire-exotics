@@ -106,23 +106,37 @@
       if (typeof ev.hour === 'number') hours[ev.hour]++;
     });
 
-    // State breakdown + breed preference
+    // State breakdown + breed preference (counts BOTH live visitors by state & buyers!)
     const stateMap = {};
     if (useSeed) {
-      seed.byState.forEach((s) => { stateMap[s.state] = { ...s }; });
+      seed.byState.forEach((s) => { stateMap[s.state] = { visitors: s.buyers * 12, ...s }; });
     }
-    orders.forEach((o) => {
-      if (o.refId === 'FE-2026-7621' && useSeed) return; // avoid double counting sample
-      const st = (o.buyerState || 'NC').toUpperCase();
-      if (!stateMap[st]) stateMap[st] = { state: st, buyers: 0, revenue: 0, microBully: 0, toyPoodle: 0, frenchBulldog: 0 };
-      stateMap[st].buyers++;
-      stateMap[st].revenue += Number(o.totalPrice || 0);
-      const b = (o.breed || '').toLowerCase();
+    events.forEach((ev) => {
+      const st = (ev.payload?.state || '').toUpperCase();
+      if (!st || st === 'UNKNOWN') return;
+      if (!stateMap[st]) stateMap[st] = { state: st, visitors: 0, buyers: 0, revenue: 0, microBully: 0, toyPoodle: 0, frenchBulldog: 0 };
+      if (ev.type === 'pageview') stateMap[st].visitors++;
+      const b = String(ev.payload?.breed || '').toLowerCase();
       if (b.includes('bully')) stateMap[st].microBully++;
       else if (b.includes('poodle')) stateMap[st].toyPoodle++;
-      else stateMap[st].frenchBulldog++;
+      else if (b.includes('french') || b.includes('stud')) stateMap[st].frenchBulldog++;
     });
-    const stateRows = Object.values(stateMap).sort((a, b) => b.revenue - a.revenue);
+    orders.forEach((o) => {
+      if (o.refId === 'FE-2026-7621' && useSeed) return;
+      const st = (o.buyerState || 'Unknown').toUpperCase();
+      if (!stateMap[st]) stateMap[st] = { state: st, visitors: 1, buyers: 0, revenue: 0, microBully: 0, toyPoodle: 0, frenchBulldog: 0 };
+      stateMap[st].buyers++;
+      stateMap[st].revenue += Number(o.totalPrice || 0);
+    });
+    const stateRows = Object.values(stateMap).sort((a, b) => (b.revenue - a.revenue) || (b.visitors - a.visitors));
+
+    // Device split
+    const devices = { Mobile: 0, Desktop: 0 };
+    events.forEach((ev) => {
+      if (ev.type === 'pageview' && ev.payload?.device) {
+        devices[ev.payload.device] = (devices[ev.payload.device] || 0) + 1;
+      }
+    });
 
     // Pup popularity
     const popMap = {};
@@ -177,7 +191,7 @@
       months, days, hours, stateRows, pupRows, totalViews, totalOrders, totalRevenue,
       depositsCollected, pendingBalances, kitRate, convRate, avgOrder,
       busiestMonth, busiestDay, peakHourLabel: fmtHour(peakHourIdx),
-      methodCounts, searches,
+      methodCounts, searches, devices,
       repeatCustomers: useSeed ? seed.repeatCustomers : [],
       vipCount: state.vip.length,
       facetimeCount: state.facetime.length,
@@ -270,13 +284,14 @@
           <h4>🗺️ Customer Geography &amp; Breed Preference by State</h4>
           <div class="table-wrap">
             <table class="admin-table">
-              <thead><tr><th>State</th><th>Buyers</th><th>Revenue</th><th>Micro Bully</th><th>Toy Poodle</th><th>Frenchie</th><th>Top Breed</th></tr></thead>
+              <thead><tr><th>State</th><th>Visitors</th><th>Buyers</th><th>Revenue</th><th>Micro Bully</th><th>Toy Poodle</th><th>Frenchie</th><th>Top Breed</th></tr></thead>
               <tbody>
                 ${d.stateRows.map((s) => {
                   const top = s.microBully >= s.toyPoodle && s.microBully >= s.frenchBulldog ? 'Micro Bully' :
                     (s.toyPoodle >= s.frenchBulldog ? 'Toy Poodle' : 'French Bulldog');
                   return `<tr>
                     <td><strong>${s.state}</strong></td>
+                    <td>${s.visitors || 0}</td>
                     <td>${s.buyers}</td>
                     <td>${fmtMoney(s.revenue)}</td>
                     <td>${s.microBully}</td>
@@ -326,10 +341,13 @@
         </div>
 
         <div class="admin-panel">
-          <h4>💳 Payment Methods &amp; Live Event Stream</h4>
-          <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:0.85rem;">
+          <h4>💳 Payment Methods, Devices &amp; Live Event Stream</h4>
+          <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:0.65rem;">
             ${Object.entries(d.methodCounts).map(([m, c]) => `<span class="trait-tag">${m}: <strong>${c}</strong></span>`).join('')}
+            <span class="trait-tag">📱 Mobile: <strong>${d.devices.Mobile || 0}</strong></span>
+            <span class="trait-tag">💻 Desktop: <strong>${d.devices.Desktop || 0}</strong></span>
           </div>
+          ${d.searches.length ? `<div style="font-size:0.78rem;color:#ffd056;margin-bottom:0.5rem;">Recent Searches: ${[...new Set(d.searches)].slice(0, 8).join(', ')}</div>` : ''}
           <div style="font-size:0.8rem;color:var(--text-muted);max-height:150px;overflow-y:auto;">
             ${d.recentEvents.map((ev) => `<div>• <code>${ev.type}</code> ${JSON.stringify(ev.payload)} <span style="opacity:0.6;">(${new Date(ev.ts).toLocaleTimeString()})</span></div>`).join('') || 'No live events yet.'}
           </div>
