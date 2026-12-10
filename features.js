@@ -175,9 +175,9 @@
           <div>
             <span class="eyebrow">Live Kennel Feed</span>
             <h3 style="margin-bottom:0.25rem;">🎥 Fire Kennel Cam — Standby Mode</h3>
-            <p style="color:var(--text-muted);font-size:0.88rem;">Our daily live litter cam is currently offline between scheduled streams. Want to see a pup right now?</p>
+            <p style="color:var(--text-muted);font-size:0.88rem;">Our daily live kennel cam is currently offline between scheduled streams. Check back soon or join the VIP Litter Drop for live stream alerts.</p>
           </div>
-          <button type="button" class="btn btn-fire btn-sm" onclick="openFaceTimeModal()">Book Instant FaceTime 📱</button>
+          <span class="trait-tag">Stream Offline • Admin Controlled</span>
         </div>
       `;
     }
