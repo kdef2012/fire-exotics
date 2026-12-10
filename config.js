@@ -2,6 +2,6 @@
 // Option A: Paste your NEW Supabase Project URL & Anon Key here and push to GitHub.
 // Option B: Leave blank and configure directly inside Admin -> Studs & Settings!
 window.FIRE_CONFIG = {
-  supabaseUrl: '',
+  supabaseUrl: 'https://alpnrkhjcaisailrvfrn.supabase.co',
   supabaseAnonKey: ''
 };
