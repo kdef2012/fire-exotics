@@ -189,12 +189,15 @@
             <div class="trait-tags">
               ${(p.traits || []).map((t) => `<span class="trait-tag">${t}</span>`).join('')}
             </div>
-            <div class="pup-actions">
-              <button type="button" class="btn btn-fire btn-sm" onclick="openPupCheckout('${p.id}')">
-                ${isRes ? 'View / Update Deposit' : `Reserve ($${state.settings.depositAmount})`}
+            <div class="pup-actions" style="grid-template-columns:1fr 1fr 0.75fr;">
+              <button type="button" class="btn btn-fire btn-sm" onclick="openPupCheckout('${p.id}', 'deposit')">
+                ${isRes ? 'Deposit' : `Deposit ($${state.settings.depositAmount})`}
               </button>
-              <button type="button" class="btn btn-outline-fire btn-sm" onclick="openPupDetail('${p.id}')">
-                Full Details
+              <button type="button" class="btn btn-outline-fire btn-sm" onclick="openPupCheckout('${p.id}', 'full')">
+                Buy Full
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="openPupDetail('${p.id}')">
+                Details
               </button>
             </div>
           </div>
@@ -421,16 +424,54 @@
     updatePaymentCalc();
 
     const delivSelect = document.getElementById('deliv-region');
+    const delivCity = document.getElementById('deliv-city');
+
+    const STATE_TIERS = {
+      NC: { label: 'North Carolina (In-State / Winston-Salem)', method: 'Pickup or Local Courier', eta: 'Same Day – 3 hrs', cost: 125 },
+      SC: { label: 'South Carolina', method: 'I-85 / I-77 Halfway Meetup', eta: '2–4 hrs', cost: 175 },
+      VA: { label: 'Virginia', method: 'I-85 / I-77 / I-81 Ground', eta: '2–5 hrs', cost: 195 },
+      GA: { label: 'Georgia', method: 'I-85 Ground / Courier', eta: '4–6 hrs', cost: 245 },
+      TN: { label: 'Tennessee', method: 'I-40 Ground / Courier', eta: '4–7 hrs', cost: 275 },
+      MD: { label: 'Maryland / DC', method: 'I-95 / I-85 Corridor', eta: '5–6 hrs', cost: 350 },
+      PA: { label: 'Pennsylvania', method: 'Ground or Flight Nanny', eta: '2 hr flight / 7h drive', cost: 425 },
+      NJ: { label: 'New Jersey', method: 'Ground or Flight Nanny (EWR)', eta: '1.5 hr flight', cost: 450 },
+      NY: { label: 'New York', method: 'In-Cabin Flight Nanny (JFK/LGA)', eta: '1.5 hr flight', cost: 475 },
+      FL: { label: 'Florida', method: 'In-Cabin Flight Nanny (MIA/MCO/TPA)', eta: '2 hr flight', cost: 595 },
+      OH: { label: 'Ohio', method: 'Ground or Flight Nanny', eta: '2 hr flight / 6.5h drive', cost: 425 },
+      IL: { label: 'Illinois', method: 'In-Cabin Flight Nanny (ORD)', eta: '2 hr flight', cost: 575 },
+      TX: { label: 'Texas', method: 'In-Cabin Flight Nanny (DFW/IAH)', eta: '2.5 hr flight', cost: 650 },
+      AL: { label: 'Alabama', method: 'Ground or Flight Nanny', eta: '2 hr flight / 6.5h drive', cost: 425 },
+      LA: { label: 'Louisiana', method: 'In-Cabin Flight Nanny (MSY)', eta: '2.5 hr flight', cost: 625 },
+      MI: { label: 'Michigan', method: 'In-Cabin Flight Nanny (DTW)', eta: '2 hr flight', cost: 550 },
+      AZ: { label: 'Arizona', method: 'In-Cabin Flight Nanny (PHX)', eta: '4.5 hr flight', cost: 725 },
+      CO: { label: 'Colorado', method: 'In-Cabin Flight Nanny (DEN)', eta: '4 hr flight', cost: 695 },
+      CA: { label: 'California', method: 'In-Cabin Flight Nanny (LAX/SFO)', eta: '5 hr flight', cost: 750 },
+      WA: { label: 'Washington', method: 'In-Cabin Flight Nanny (SEA)', eta: '5.5 hr flight', cost: 775 }
+    };
+
     const updateDeliv = () => {
+      const cityRaw = (delivCity?.value || '').trim();
+      const stateMatch = cityRaw.toUpperCase().match(/\b(NC|SC|VA|GA|TN|MD|PA|NJ|NY|FL|OH|IL|TX|AL|LA|MI|AZ|CO|WA)\b/);
+      if (cityRaw && stateMatch && STATE_TIERS[stateMatch[1]]) {
+        const t = STATE_TIERS[stateMatch[1]];
+        window.INSTANT_QUOTE = { city: cityRaw, ...t };
+        document.getElementById('deliv-output').innerHTML = `
+          <div><strong>Instant Quote for ${cityRaw}:</strong> <span style="color:var(--fire-gold);font-weight:900;font-size:1.1rem;">${fmtMoney(t.cost)}</span></div>
+          <div><strong>Method:</strong> ${t.method} • <strong>ETA:</strong> ${t.eta}</div>
+        `;
+        return;
+      }
+      window.INSTANT_QUOTE = null;
       const map = {
-        'pickup': '<strong>Winston-Salem, NC Pickup:</strong> $0 transport fee. Cash preferred for remaining balance at pickup.',
-        'nc-sc-va': '<strong>Regional Halfway Meetup:</strong> Estimated $150–$250 depending on exact mileage.',
-        'east-coast': '<strong>Ground Courier:</strong> Estimated $300–$450 with climate-controlled door-to-door care.',
-        'flight-nanny': '<strong>In-Cabin Flight Nanny:</strong> Estimated $550–$750 to your nearest major airport.'
+        'pickup': '<strong>Winston-Salem, NC Pickup:</strong> <span style="color:var(--fire-gold);font-weight:800;">$0</span> — Same-day scheduled meetup.',
+        'nc-sc-va': '<strong>Regional Halfway Meetup:</strong> <span style="color:var(--fire-gold);font-weight:800;">$150–$250</span> — 2–5 hrs along I-40 / I-85 / I-77.',
+        'east-coast': '<strong>East Coast Ground Courier:</strong> <span style="color:var(--fire-gold);font-weight:800;">$300–$450</span> — Climate-controlled door-to-door.',
+        'flight-nanny': '<strong>In-Cabin Flight Nanny:</strong> <span style="color:var(--fire-gold);font-weight:800;">$550–$750</span> — Direct from GSO / CLT / RDU.'
       };
       document.getElementById('deliv-output').innerHTML = map[delivSelect.value];
     };
     delivSelect.onchange = updateDeliv;
+    if (delivCity) delivCity.oninput = updateDeliv;
     updateDeliv();
   }
 
@@ -451,22 +492,31 @@
     }
     const delSel = document.getElementById('co-delivery');
     if (delSel) {
-      delSel.innerHTML = DATA.DELIVERY_ROUTES.map((r) => `<option value="${r.id}">${r.city} — ${r.type} (${r.cost ? '+' + fmtMoney(r.cost) : '$0'})</option>`).join('');
-      if (window.PREFILL_DELIVERY) delSel.value = window.PREFILL_DELIVERY;
+      let opts = DATA.DELIVERY_ROUTES.map((r) => `<option value="${r.id}">${r.city} — ${r.type} (${r.cost ? '+' + fmtMoney(r.cost) : '$0'})</option>`);
+      if (window.INSTANT_QUOTE) {
+        opts.unshift(`<option value="instant-quote">⚡ Instant Quote: ${window.INSTANT_QUOTE.city} (+${fmtMoney(window.INSTANT_QUOTE.cost)})</option>`);
+      }
+      delSel.innerHTML = opts.join('');
+      if (window.INSTANT_QUOTE) delSel.value = 'instant-quote';
+      else if (window.PREFILL_DELIVERY) delSel.value = window.PREFILL_DELIVERY;
     }
   }
 
-  window.openPupCheckout = function (id) {
+  window.openPupCheckout = function (id, preferredPayType) {
     const pup = STORE.getState().pups.find((p) => p.id === id);
     if (!pup) return;
     STORE.trackEvent('checkout_start', { itemId: pup.id, breed: pup.breed });
     activeCheckoutItem = { type: 'pup', item: pup };
-    document.getElementById('checkout-title').textContent = `Reserve ${pup.name}`;
+    document.getElementById('checkout-title').textContent = `Purchase / Reserve ${pup.name}`;
     document.getElementById('checkout-subtitle').textContent = `${pup.sex} ${pup.breed} • ${pup.color} • Go-Home: ${pup.goHomeDisplay}`;
     document.getElementById('checkout-form-view').style.display = 'block';
     document.getElementById('checkout-receipt-view').style.display = 'none';
     document.getElementById('co-kit-wrap').style.display = 'flex';
     populateCheckoutSelects();
+    const paySel = document.getElementById('co-paytype');
+    if (preferredPayType) paySel.value = preferredPayType;
+    else if (window.PREFILL_DELIVERY && window.PREFILL_DELIVERY !== 'ws-pickup') paySel.value = 'full';
+    else paySel.value = 'deposit';
     refreshCheckoutSummary();
     openModal('checkout-modal');
     setTimeout(() => window.initSignaturePad && window.initSignaturePad(), 60);
@@ -510,7 +560,9 @@
     const kitId = isPup ? (document.getElementById('co-kit-select')?.value || 'none') : 'none';
     const kitObj = DATA.GO_HOME_KITS.find((k) => k.id === kitId) || DATA.GO_HOME_KITS[0];
     const delId = document.getElementById('co-delivery')?.value || 'ws-pickup';
-    const delObj = DATA.DELIVERY_ROUTES.find((r) => r.id === delId) || DATA.DELIVERY_ROUTES[0];
+    const delObj = (delId === 'instant-quote' && window.INSTANT_QUOTE)
+      ? { city: window.INSTANT_QUOTE.city, code: 'QUOTE', type: window.INSTANT_QUOTE.method, cost: window.INSTANT_QUOTE.cost }
+      : (DATA.DELIVERY_ROUTES.find((r) => r.id === delId) || DATA.DELIVERY_ROUTES[0]);
     const isVip = document.getElementById('co-vip-member')?.checked;
 
     const total = basePrice + kitObj.price + delObj.cost;
@@ -551,7 +603,9 @@
     const kitId = isPup ? (document.getElementById('co-kit-select')?.value || 'none') : 'none';
     const kitObj = DATA.GO_HOME_KITS.find((k) => k.id === kitId) || DATA.GO_HOME_KITS[0];
     const delId = document.getElementById('co-delivery')?.value || 'ws-pickup';
-    const delObj = DATA.DELIVERY_ROUTES.find((r) => r.id === delId) || DATA.DELIVERY_ROUTES[0];
+    const delObj = (delId === 'instant-quote' && window.INSTANT_QUOTE)
+      ? { city: window.INSTANT_QUOTE.city, code: 'QUOTE', type: window.INSTANT_QUOTE.method, cost: window.INSTANT_QUOTE.cost }
+      : (DATA.DELIVERY_ROUTES.find((r) => r.id === delId) || DATA.DELIVERY_ROUTES[0]);
     const isVip = document.getElementById('co-vip-member')?.checked;
 
     const basePrice = isPup ? activeCheckoutItem.item.price : activeCheckoutItem.item.studFee;
@@ -705,8 +759,9 @@
           </div>
           <div class="trait-tags">${(p.traits || []).map((t) => `<span class="trait-tag">${t}</span>`).join('')}</div>
           <div style="display:flex;gap:0.7rem;flex-wrap:wrap;">
-            <button type="button" class="btn btn-fire" onclick="closeModal('pup-detail-modal'); openPupCheckout('${p.id}')">Reserve with $${STORE.getState().settings.depositAmount} Deposit</button>
-            <button type="button" class="btn btn-outline-fire" onclick="closeModal('pup-detail-modal'); openFaceTimeModal(null, '${p.name} (${p.breed})')">Book Live FaceTime</button>
+            <button type="button" class="btn btn-fire" onclick="closeModal('pup-detail-modal'); openPupCheckout('${p.id}', 'deposit')">Reserve ($${STORE.getState().settings.depositAmount} Deposit)</button>
+            <button type="button" class="btn btn-outline-fire" onclick="closeModal('pup-detail-modal'); openPupCheckout('${p.id}', 'full')">Buy in Full (${fmtMoney(p.price)})</button>
+            <button type="button" class="btn btn-ghost" onclick="closeModal('pup-detail-modal'); openFaceTimeModal(null, '${p.name} (${p.breed})')">Book Live FaceTime</button>
           </div>
         </div>
       </div>
@@ -849,8 +904,13 @@
   };
 
   window.requestTransportQuote = function () {
-    const city = document.getElementById('deliv-city').value.trim() || 'your area';
-    showToast(`✈️ Transport quote request noted for <strong>${city}</strong>.`);
+    const city = document.getElementById('deliv-city').value.trim();
+    if (window.INSTANT_QUOTE) {
+      document.getElementById('pups')?.scrollIntoView({ behavior: 'smooth' });
+      showToast(`⚡ Applied <strong>${window.INSTANT_QUOTE.city} (${fmtMoney(window.INSTANT_QUOTE.cost)})</strong> delivery! Pick a pup below to pay deposit or full price.`);
+    } else {
+      showToast(`✈️ Type your City &amp; 2-letter State (e.g. <strong>Dallas, TX</strong>) for an instant flat-rate quote${city ? ` for ${city}` : ''}.`);
+    }
   };
 
   window.openWaitlistToast = function () {
