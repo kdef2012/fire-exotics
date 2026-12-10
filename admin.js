@@ -65,6 +65,7 @@
     else if (activeAdminTab === 'pups') renderAdminPups(body);
     else if (activeAdminTab === 'orders') renderAdminOrders(body);
     else if (activeAdminTab === 'kennel') renderAdminKennel(body);
+    else if (activeAdminTab === 'copilot') renderAdminCopilot(body);
   };
 
   // --- 1. DATA-OVERLOAD ANALYTICS PORTAL ---
@@ -576,12 +577,29 @@
     a.click();
   };
 
-  // --- 4. KENNEL SETTINGS & STUDS ---
+  // --- 4. KENNEL SETTINGS, STUDS & SUPABASE ---
   function renderAdminKennel(container) {
     const state = window.FIRE_STORE.getState();
     const s = state.settings;
     const stud = state.studs[0];
+    const sbCfg = window.FIRE_SUPABASE?.getConfig() || { url: '', key: '' };
+    const sbConnected = window.FIRE_SUPABASE?.isConnected();
     container.innerHTML = `
+      <div class="admin-panel" style="margin-bottom:1rem;border-color:${sbConnected ? '#22c55e' : 'var(--border-hot)'};">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+          <h4 style="margin:0;">🗄️ Dedicated Supabase Database Connection</h4>
+          <span class="trait-tag">${sbConnected ? '🟢 Connected to Supabase' : '⚪ Local Browser Mode (Not Connected Yet)'}</span>
+        </div>
+        <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:0.75rem;">
+          Create a <strong>new Supabase project</strong> (separate from your other projects), run <code>supabase/schema.sql</code> in its SQL Editor, and paste your Project URL + Anon Key below (or in <code>config.js</code>).
+        </p>
+        <form onsubmit="saveSupabaseConn(event)" class="form-grid" style="margin:0;">
+          <div class="form-field"><label>Supabase Project URL</label><input id="sb-url" class="input-dark" value="${sbCfg.url}" placeholder="https://xxxxx.supabase.co" /></div>
+          <div class="form-field"><label>Supabase Anon Public Key</label><input id="sb-key" class="input-dark" value="${sbCfg.key}" placeholder="eyJhbGciOi..." /></div>
+          <div class="form-field full"><button type="submit" class="btn btn-fire btn-sm">Save &amp; Connect Supabase</button></div>
+        </form>
+      </div>
+
       <div class="admin-charts-grid">
         <form class="admin-panel" onsubmit="saveKennelSettings(event)">
           <h4>⚙️ Payment Handles &amp; Pricing Settings</h4>
@@ -633,5 +651,82 @@
     stud.bio = document.getElementById('st-bio').value.trim();
     window.FIRE_STORE.saveStud(stud);
     alert('Stud updated!');
+  };
+
+  window.saveSupabaseConn = function (e) {
+    e.preventDefault();
+    const url = document.getElementById('sb-url').value.trim();
+    const key = document.getElementById('sb-key').value.trim();
+    window.FIRE_SUPABASE.saveConfig(url, key);
+  };
+
+  // --- 5. CLAUDE DAY-TO-DAY ADMIN COPILOT ---
+  let copilotMsgs = [];
+  function renderAdminCopilot(container) {
+    container.innerHTML = `
+      <div class="admin-panel">
+        <h4>🤖 Claude Day-to-Day Fire Exotics Copilot</h4>
+        <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:0.8rem;">
+          Powered by Anthropic Claude via <code>/api/claude</code> (set <code>ANTHROPIC_API_KEY</code> in Vercel Environment Variables).
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:0.85rem;">
+          <button type="button" class="pill-btn" onclick="askCopilot('Summarize our busiest days, top states, and most popular pups, and suggest 3 actions for this week.')">📊 Summarize My Business</button>
+          <button type="button" class="pill-btn" onclick="askCopilot('Write an Instagram & site bio for a new Chocolate Merle Micro Bully male ready Dec 20.')">✍️ Draft New Pup Bio</button>
+          <button type="button" class="pill-btn" onclick="askCopilot('Draft a warm reply to a customer comment asking if we ship to Texas and take Zelle deposits.')">💬 Reply to Customer Comment</button>
+        </div>
+        <div id="copilot-log" style="background:#0d0807;border:1px solid var(--border-ember);border-radius:10px;padding:1rem;min-height:220px;max-height:380px;overflow-y:auto;display:grid;gap:0.65rem;margin-bottom:0.8rem;">
+          ${copilotMsgs.length ? copilotMsgs.map((m) => `<div class="ai-msg ${m.role}">${m.content}</div>`).join('') : '<div style="color:var(--text-muted);font-size:0.86rem;">Ask Claude anything about your puppies, analytics, customer replies, or daily kennel operations.</div>'}
+        </div>
+        <form onsubmit="submitCopilotForm(event)" style="display:flex;gap:0.5rem;">
+          <input id="copilot-input" class="input-dark" style="flex:1;" placeholder="Ask Claude to draft a reply, analyze sales, or help with day-to-day ops..." required />
+          <button type="submit" class="btn btn-fire btn-sm">Ask Claude 🔥</button>
+        </form>
+      </div>
+    `;
+  }
+
+  window.askCopilot = function (promptText) {
+    const inp = document.getElementById('copilot-input');
+    if (inp) inp.value = promptText;
+    submitCopilotForm(new Event('submit'));
+  };
+
+  window.submitCopilotForm = async function (e) {
+    e.preventDefault();
+    const inp = document.getElementById('copilot-input');
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+    copilotMsgs.push({ role: 'user', content: text });
+    renderAdminCopilot(document.getElementById('admin-body'));
+
+    try {
+      const a = computeAnalytics();
+      const pups = window.FIRE_STORE.getState().pups;
+      const res = await fetch('/api/claude', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'admin_copilot',
+          messages: copilotMsgs,
+          context: {
+            pups,
+            analyticsSummary: {
+              totalRevenue: a.totalRevenue,
+              busiestMonth: a.busiestMonth.month,
+              busiestDay: a.busiestDay.day,
+              peakHour: a.peakHourLabel,
+              topStates: a.stateRows.slice(0, 4),
+              topPup: a.pupRows[0]
+            }
+          }
+        })
+      });
+      const data = await res.json();
+      copilotMsgs.push({ role: 'assistant', content: res.ok && data.reply ? data.reply : `⚠️ ${data.error || 'Add ANTHROPIC_API_KEY in Vercel Environment Variables to activate live Claude responses.'}` });
+    } catch (_) {
+      copilotMsgs.push({ role: 'assistant', content: '⚠️ Live Claude API runs on Vercel (/api/claude). Deploy to Vercel and add ANTHROPIC_API_KEY in Project Settings → Environment Variables.' });
+    }
+    renderAdminCopilot(document.getElementById('admin-body'));
   };
 })();

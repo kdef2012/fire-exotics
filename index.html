@@ -880,17 +880,46 @@
         <button type="button" class="admin-nav-btn" data-tab="pups" onclick="switchAdminTab('pups')">🐶 Manage Pups &amp; Photos</button>
         <button type="button" class="admin-nav-btn" data-tab="orders" onclick="switchAdminTab('orders')">📦 Orders &amp; VIP Leads</button>
         <button type="button" class="admin-nav-btn" data-tab="kennel" onclick="switchAdminTab('kennel')">⚙️ Studs &amp; Settings</button>
+        <button type="button" class="admin-nav-btn" data-tab="copilot" onclick="switchAdminTab('copilot')">🤖 Claude Copilot</button>
       </div>
       <button type="button" class="btn btn-outline-fire btn-sm" onclick="closeAdminPortal()">Exit Admin ×</button>
     </div>
     <div class="admin-body" id="admin-body"></div>
   </div>
 
+  <!-- 24/7 CLAUDE AI CONCIERGE WIDGET -->
+  <button type="button" class="ai-chat-fab" onclick="toggleAiChat()">🔥 Ask Fire Exotics AI</button>
+  <div class="ai-chat-drawer" id="ai-chat-drawer" role="dialog" aria-label="Fire Exotics AI Concierge">
+    <div class="ai-chat-header">
+      <div>
+        <strong style="font-size:0.92rem;">🔥 Fire Exotics 24/7 Concierge</strong>
+        <div style="font-size:0.72rem;color:var(--text-muted);">Powered by Claude AI</div>
+      </div>
+      <button type="button" onclick="toggleAiChat()" style="background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;">×</button>
+    </div>
+    <div class="ai-chat-messages" id="ai-chat-messages">
+      <div class="ai-msg assistant">Hey! Welcome to Fire Exotics in Winston-Salem, NC 🔥 Ask me about any available puppy, our $500 deposit, Tantrum's stud service, or nationwide delivery!</div>
+      <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+        <button type="button" class="pill-btn" style="font-size:0.73rem;padding:0.25rem 0.55rem;" onclick="sendQuickAiPrompt('Which pups are ready to go home now?')">Ready now?</button>
+        <button type="button" class="pill-btn" style="font-size:0.73rem;padding:0.25rem 0.55rem;" onclick="sendQuickAiPrompt('How does the $500 deposit work?')">$500 deposit?</button>
+        <button type="button" class="pill-btn" style="font-size:0.73rem;padding:0.25rem 0.55rem;" onclick="sendQuickAiPrompt('Tell me about Tantrum stud service')">Tantrum stud?</button>
+      </div>
+    </div>
+    <form class="ai-chat-form" onsubmit="submitAiChat(event)">
+      <input id="ai-chat-input" class="input-dark" style="flex:1;" placeholder="Ask a question..." required />
+      <button type="submit" class="btn btn-fire btn-sm">Send</button>
+    </form>
+  </div>
+
   <div class="toast" id="toast"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
   <script src="data.js"></script>
+  <script src="supabase-sync.js"></script>
   <script src="store.js"></script>
   <script src="admin.js"></script>
+  <script src="ai-widget.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

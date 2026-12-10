@@ -58,6 +58,7 @@
 
   window.FIRE_STORE = {
     getState: () => state,
+    emit: notify,
     subscribe: (fn) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -69,11 +70,13 @@
       if (idx >= 0) state.pups[idx] = pup;
       else state.pups.unshift(pup);
       save(KEYS.pups, state.pups);
+      window.FIRE_SUPABASE?.upsertPup(pup);
       notify();
     },
     deletePup(id) {
       state.pups = state.pups.filter((p) => p.id !== id);
       save(KEYS.pups, state.pups);
+      window.FIRE_SUPABASE?.deletePup(id);
       notify();
     },
 
@@ -121,6 +124,7 @@
     addOrder(order) {
       state.orders.unshift(order);
       save(KEYS.orders, state.orders);
+      window.FIRE_SUPABASE?.upsertOrder(order);
       this.trackEvent('order', {
         itemId: order.itemId,
         breed: order.breed,
@@ -138,6 +142,7 @@
       if (!o) return null;
       Object.assign(o, patch);
       save(KEYS.orders, state.orders);
+      window.FIRE_SUPABASE?.upsertOrder(o);
       notify();
       return o;
     },
@@ -150,12 +155,14 @@
     addVip(entry) {
       state.vip.unshift({ ...entry, createdAt: new Date().toISOString() });
       save(KEYS.vip, state.vip);
+      window.FIRE_SUPABASE?.insertVip(entry);
       this.trackEvent('vip_signup', { breed: entry.breed, state: entry.state, priorityPass: !!entry.priorityPass });
       notify();
     },
     addFaceTime(entry) {
       state.facetime.unshift({ ...entry, createdAt: new Date().toISOString() });
       save(KEYS.facetime, state.facetime);
+      window.FIRE_SUPABASE?.insertFaceTime(entry);
       this.trackEvent('facetime', { pup: entry.pup, state: entry.state || 'NC' });
       notify();
     },
@@ -163,16 +170,18 @@
     // --- Live Telemetry ---
     trackEvent(type, payload = {}) {
       const now = new Date();
-      state.events.push({
+      const evObj = {
         type,
         payload,
         ts: now.toISOString(),
         month: now.getMonth(),
         day: now.getDay(), // 0=Sun..6=Sat
         hour: now.getHours()
-      });
+      };
+      state.events.push(evObj);
       if (state.events.length > 2000) state.events = state.events.slice(-2000);
       save(KEYS.events, state.events);
+      window.FIRE_SUPABASE?.insertEvent(evObj);
     },
 
     resetDemoData() {
@@ -181,6 +190,7 @@
     }
   };
 
-  // Track initial page view
+  // Track initial page view & sync with Supabase if configured
   window.FIRE_STORE.trackEvent('pageview', { path: location.pathname });
+  window.FIRE_SUPABASE?.bootstrap(window.FIRE_STORE);
 })();
