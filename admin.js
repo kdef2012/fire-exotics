@@ -778,9 +778,10 @@
           Powered by Anthropic Claude via <code>/api/claude</code> (set <code>ANTHROPIC_API_KEY</code> in Vercel Environment Variables).
         </p>
         <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:0.85rem;">
-          <button type="button" class="pill-btn" onclick="askCopilot('Summarize our busiest days, top states, and most popular pups, and suggest 3 actions for this week.')">📊 Summarize My Business</button>
-          <button type="button" class="pill-btn" onclick="askCopilot('Write an Instagram & site bio for a new Chocolate Merle Micro Bully male ready Dec 20.')">✍️ Draft New Pup Bio</button>
-          <button type="button" class="pill-btn" onclick="askCopilot('Draft a warm reply to a customer comment asking if we ship to Texas and take Zelle deposits.')">💬 Reply to Customer Comment</button>
+          <button type="button" class="pill-btn" onclick="askCopilot('Review our analytics against my weekly KPIs (25-40 leads, 3-5 deposits, 1-2 stud bookings, 5-10 FaceTimes) and give me 3 revenue-boosting actions for this week.')">📊 Weekly KPI Check</button>
+          <button type="button" class="pill-btn" onclick="askCopilot('Write 3 viral TikTok/IG Reels hooks & captions promoting our available Micro Bullies and Toy Poodles with our preferred CTAs.')">📱 TikTok / IG Content</button>
+          <button type="button" class="pill-btn" onclick="askCopilot('Draft a warm, non-pushy follow-up text for an interested buyer who asked about prices and wants to see more pics.')">💬 Buyer Follow-Up</button>
+          <button type="button" class="pill-btn" onclick="askCopilot('List the exact stud requirements checklist for an outside breeder booking Tantrum or TTG.')">🧬 Stud Checklist</button>
         </div>
         <div id="copilot-log" style="background:#0d0807;border:1px solid var(--border-ember);border-radius:10px;padding:1rem;min-height:220px;max-height:380px;overflow-y:auto;display:grid;gap:0.65rem;margin-bottom:0.8rem;">
           ${copilotMsgs.length ? copilotMsgs.map((m) => `<div class="ai-msg ${m.role}">${m.content}</div>`).join('') : '<div style="color:var(--text-muted);font-size:0.86rem;">Ask Claude anything about your puppies, analytics, customer replies, or daily kennel operations.</div>'}

@@ -206,6 +206,24 @@ window.FIRE_DATA.STUDS = [
       { code: 'EMe', label: 'Mask / Cream Carrier', desc: 'Melanistic mask & cream gene carrier.' },
       { code: 'L1L4', label: 'Visual Fluffy', desc: 'Two copies of the long-hair FGF5 gene for full fluffy coat.' }
     ]
+  },
+  {
+    id: 'ttg',
+    name: 'TTG',
+    subtitle: 'Merle Micro Bully Stud',
+    breed: 'Micro Bully',
+    color: 'Merle',
+    coat: 'Short / Sleek',
+    dna: 'Merle Micro Bully',
+    studFee: 1000,
+    lockInFee: 500,
+    location: 'Winston-Salem, NC',
+    image: 'assets/images/cairo.jpg',
+    bio: 'TTG is our standout Merle Micro Bully stud known for compact structure, thick bone, clean topline, and eye-catching merle pattern.',
+    genetics: [
+      { code: 'M/m', label: 'Merle Pattern', desc: 'Produces striking merle markings.' },
+      { code: 'Micro', label: 'Compact Structure', desc: 'Thick bone and broad headpiece.' }
+    ]
   }
 ];
 
