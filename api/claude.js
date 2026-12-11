@@ -15,13 +15,32 @@ export default async function handler(req, res) {
 
   try {
     const rawBody = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
-    const { mode = 'concierge', messages = [], context = {} } = rawBody;
-    const cleanMessages = (Array.isArray(messages) ? messages : [])
+    const { mode = 'concierge', messages = [], text = '', message = '', context = {} } = rawBody;
+    const incomingList = Array.isArray(messages) && messages.length
+      ? messages
+      : ((text || message) ? [{ role: 'user', content: String(text || message) }] : []);
+    const cleanMessages = incomingList
       .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim() && !m.content.startsWith('⚠️'))
       .slice(-10);
 
-    const pupsSummary = Array.isArray(context.pups)
-      ? context.pups.map((p) => `- ${p.name} (${p.sex} ${p.breed}, ${p.color}, $${p.price}, Status: ${p.status}, Go-home: ${p.goHomeDisplay})`).join('\n')
+    // If called from ManyChat/Make/TikTok/IG without context.pups, fetch live pups from Supabase
+    let pupsList = Array.isArray(context.pups) ? context.pups : [];
+    if (!pupsList.length) {
+      try {
+        const sbUrl = process.env.SUPABASE_URL || 'https://alpnrkhjcaisailrvfrn.supabase.co';
+        const sbKey = process.env.SUPABASE_ANON_KEY || 'sb_publishable_gBVAUk-2p0vl7LUcqIdEFg_M8rZpZaO';
+        const sbRes = await fetch(`${sbUrl}/rest/v1/pups?select=name,sex,breed,color,price,status,go_home_display`, {
+          headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` }
+        });
+        if (sbRes.ok) {
+          const rows = await sbRes.json();
+          pupsList = rows.map((r) => ({ ...r, goHomeDisplay: r.go_home_display }));
+        }
+      } catch (_) {}
+    }
+
+    const pupsSummary = pupsList.length
+      ? pupsList.map((p) => `- ${p.name} (${p.sex} ${p.breed}, ${p.color}, $${p.price}, Status: ${p.status}, Go-home: ${p.goHomeDisplay})`).join('\n')
       : '';
 
     const sharedRules = `
