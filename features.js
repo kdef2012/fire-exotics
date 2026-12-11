@@ -218,6 +218,13 @@
               `).join('')}
             </svg>
           </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.65rem;">
+            ${routes.map((r) => `
+              <button type="button" class="pill-btn ${r.id === selectedRouteId ? 'active' : ''}" style="font-size:0.74rem;padding:0.25rem 0.6rem;" onclick="selectRouteHub('${r.id}')">
+                ${r.code} ${r.cost ? fmtMoney(r.cost) : 'HQ'}
+              </button>
+            `).join('')}
+          </div>
         </div>
 
         <div class="calc-box">
