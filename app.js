@@ -636,7 +636,7 @@
       totalPrice,
       amountPaid: dueToday,
       balanceDue,
-      status: method.includes('Stripe') ? 'Stripe Checkout Initiated' : 'DocuSigned • Pending Payment',
+      status: method.includes('Square') ? 'Square Checkout Initiated' : 'DocuSigned • Pending Payment',
       createdAt: new Date().toISOString(),
       milestones: [
         { date: new Date().toISOString().slice(0, 10), title: 'DocuSign Agreement Signed & Locked', note: `${fmtMoney(dueToday)} via ${method}.` }
@@ -645,10 +645,10 @@
 
     STORE.addOrder(order);
 
-    // If Stripe selected, attempt live /api/stripe-checkout redirect
-    if (method.includes('Stripe')) {
+    // If Square selected, attempt live /api/square-checkout redirect
+    if (method.includes('Square')) {
       try {
-        const resp = await fetch('/api/stripe-checkout', {
+        const resp = await fetch('/api/square-checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -669,7 +669,7 @@
     const handleNote = method === 'Cash App' ? `Send to <strong>${settings.cashApp}</strong>`
       : method === 'Venmo' ? `Send to <strong>${settings.venmo}</strong>`
       : method === 'Zelle' ? `Send to <strong>${settings.zelle}</strong>`
-      : method.includes('Stripe') ? `Reservation & DocuSign saved! (Add <code>STRIPE_SECRET_KEY</code> in Vercel to enable live Stripe redirect.)`
+      : method.includes('Square') ? `Reservation &amp; DocuSign saved! (Add <code>SQUARE_ACCESS_TOKEN</code> &amp; <code>SQUARE_LOCATION_ID</code> in Vercel to enable live Square redirect.)`
       : `Cash balance noted for Winston-Salem pickup.`;
 
     document.getElementById('checkout-form-view').style.display = 'none';
@@ -883,7 +883,37 @@
         if (opt.value === preselect) opt.selected = true;
       }
     }
+    const dateInput = document.getElementById('ft-date');
+    if (dateInput && !dateInput.value) {
+      const today = new Date().toISOString().slice(0, 10);
+      dateInput.min = today;
+      dateInput.value = today;
+    }
+    renderFaceTimeSlots();
     openModal('facetime-modal');
+  };
+
+  window.renderFaceTimeSlots = function () {
+    const dateStr = document.getElementById('ft-date')?.value;
+    const grid = document.getElementById('ft-slots-grid');
+    const hidden = document.getElementById('ft-selected-hour');
+    if (!grid || !hidden) return;
+    hidden.value = '';
+    const hours = STORE.getFaceTimeSlotsForDate(dateStr);
+    if (!hours.length) {
+      grid.innerHTML = `<span style="font-size:0.84rem;color:#ff8c66;">No open FaceTime slots on this date. Please pick another day.</span>`;
+      return;
+    }
+    const fmtHr = (h) => `${h % 12 || 12}:00 ${h < 12 ? 'AM' : 'PM'}`;
+    grid.innerHTML = hours.map((h) => `
+      <button type="button" class="pill-btn" onclick="selectFaceTimeSlot(${h}, this)">${fmtHr(h)}</button>
+    `).join('');
+  };
+
+  window.selectFaceTimeSlot = function (hour, btn) {
+    document.querySelectorAll('#ft-slots-grid .pill-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('ft-selected-hour').value = String(hour);
   };
 
   window.submitFaceTime = function (e) {
@@ -891,10 +921,18 @@
     const name = document.getElementById('ft-name').value.trim();
     const phone = document.getElementById('ft-phone').value.trim();
     const pup = document.getElementById('ft-pup').value;
-    const time = document.getElementById('ft-time').value;
-    STORE.addFaceTime({ name, phone, pup, time });
+    const date = document.getElementById('ft-date').value;
+    const hourRaw = document.getElementById('ft-selected-hour').value;
+    if (!hourRaw) {
+      alert('Please click an available hourly time slot.');
+      return;
+    }
+    const hour = Number(hourRaw);
+    const fmtHr = `${hour % 12 || 12}:00 ${hour < 12 ? 'AM' : 'PM'} EST`;
+    const time = `${date} @ ${fmtHr}`;
+    STORE.addFaceTime({ name, phone, pup, date, hour, time });
     closeModal('facetime-modal');
-    showToast(`📱 FaceTime requested for <strong>${pup}</strong> (${time}). We'll text ${name} shortly!`);
+    showToast(`📱 FaceTime booked for <strong>${pup}</strong> on <strong>${time}</strong>! We'll text ${name} to confirm.`);
   };
 
   window.handleContactSubmit = function (e) {

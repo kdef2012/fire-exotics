@@ -36,6 +36,18 @@
     kennelCamActive: false,
     kennelCamUrl: '',
     studWindows: ['Dec 12 – Dec 22, 2026', 'Jan 4 – Jan 18, 2027', 'Feb 1 – Feb 14, 2027'],
+    facetimeSchedule: {
+      weekly: {
+        0: [12, 13, 14, 15, 16, 17], // Sun
+        1: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19], // Mon
+        2: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19], // Tue
+        3: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19], // Wed
+        4: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19], // Thu
+        5: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], // Fri (10am-8pm)
+        6: [10, 11, 12, 13, 14, 15, 16, 17, 18] // Sat
+      },
+      overrides: {} // e.g. { '2026-12-01': [12, 13] } or [] for blocked
+    },
     cashApp: '$FireExoticsNC',
     venmo: '@FireExoticsNC',
     zelle: 'payments@fireexotic.com',
@@ -167,8 +179,29 @@
       state.facetime.unshift({ ...entry, createdAt: new Date().toISOString() });
       save(KEYS.facetime, state.facetime);
       window.FIRE_SUPABASE?.insertFaceTime(entry);
-      this.trackEvent('facetime', { pup: entry.pup, state: entry.state || 'NC' });
+      this.trackEvent('facetime', { pup: entry.pup, state: entry.state || 'Unknown' });
       notify();
+    },
+
+    getFaceTimeSlotsForDate(dateStr) {
+      if (!dateStr) return [];
+      const sched = state.settings.facetimeSchedule || defaultSettings.facetimeSchedule;
+      const overrides = sched.overrides || {};
+      let hours = [];
+      if (Object.prototype.hasOwnProperty.call(overrides, dateStr)) {
+        hours = overrides[dateStr] || [];
+      } else {
+        const d = new Date(dateStr + 'T12:00:00');
+        const dow = d.getDay();
+        hours = (sched.weekly && sched.weekly[dow]) || [];
+      }
+      // Exclude already-booked slots for that date
+      const booked = new Set(
+        state.facetime
+          .filter((f) => f.date === dateStr && typeof f.hour === 'number')
+          .map((f) => f.hour)
+      );
+      return hours.filter((h) => !booked.has(h));
     },
 
     // --- Live Telemetry & Auto Visitor State/Geo ---

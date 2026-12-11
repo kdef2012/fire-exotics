@@ -643,6 +643,10 @@
         <button type="submit" class="btn btn-fire btn-sm">Save Cam &amp; Stud Dates</button>
       </form>
 
+      <div class="admin-panel" style="margin-bottom:1rem;" id="admin-ft-scheduler">
+        ${renderFaceTimeSchedulerHtml(s)}
+      </div>
+
       <div class="admin-charts-grid">
         <form class="admin-panel" onsubmit="saveKennelSettings(event)">
           <h4>⚙️ Payment Handles &amp; Pricing Settings</h4>
@@ -711,6 +715,108 @@
       studWindows: document.getElementById('kc-windows').value.split(',').map((s) => s.trim()).filter(Boolean)
     });
     alert('Fire Kennel Cam & Stud Windows updated!');
+  };
+
+  // --- FaceTime Recurring Weekly + Specific-Date Override Scheduler ---
+  const ALL_FT_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+  const DOW_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const fmtHr = (h) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
+
+  function renderFaceTimeSchedulerHtml(s) {
+    const sched = s.facetimeSchedule || { weekly: {}, overrides: {} };
+    const weekly = sched.weekly || {};
+    const overrides = sched.overrides || {};
+    return `
+      <h4>📅 FaceTime Calendar Availability (Recurring Weekly + Specific Date Overrides)</h4>
+      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:0.85rem;">
+        Check the hourly slots you're available each day of the week (e.g. every Friday 10am–8pm), then add specific date overrides (e.g. 12/01 only 2 hours).
+      </p>
+      <div style="display:grid;gap:0.55rem;margin-bottom:1.1rem;">
+        ${DOW_NAMES.map((dayName, dow) => {
+          const activeHrs = weekly[dow] || [];
+          return `
+            <div style="padding:0.55rem 0.7rem;background:#0d0807;border:1px solid var(--border-ember);border-radius:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+                <strong style="font-size:0.88rem;color:var(--fire-gold);">Every ${dayName}</strong>
+                <div style="display:flex;gap:0.35rem;">
+                  <button type="button" class="pill-btn" style="font-size:0.72rem;padding:0.18rem 0.5rem;" onclick="setWeeklyDayPreset(${dow}, [10,11,12,13,14,15,16,17,18,19,20])">10am–8pm</button>
+                  <button type="button" class="pill-btn" style="font-size:0.72rem;padding:0.18rem 0.5rem;" onclick="setWeeklyDayPreset(${dow}, [])">Closed</button>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+                ${ALL_FT_HOURS.map((h) => `
+                  <label style="display:inline-flex;align-items:center;gap:0.25rem;font-size:0.76rem;cursor:pointer;background:rgba(255,255,255,0.04);padding:0.22rem 0.45rem;border-radius:6px;">
+                    <input type="checkbox" ${activeHrs.includes(h) ? 'checked' : ''} onchange="toggleWeeklyHour(${dow}, ${h}, this.checked)" />
+                    <span>${fmtHr(h)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div style="padding:0.85rem;background:#0d0807;border:1px solid var(--border-hot);border-radius:10px;">
+        <strong style="font-size:0.9rem;">📌 Specific Date Override (Overrides Weekly Schedule)</strong>
+        <div class="form-grid" style="margin:0.6rem 0;">
+          <div class="form-field"><label for="ft-ov-date">Specific Date</label><input type="date" id="ft-ov-date" class="input-dark" /></div>
+          <div class="form-field"><label>Check Available Hours (leave all unchecked to Block Date)</label>
+            <div style="display:flex;flex-wrap:wrap;gap:0.35rem;" id="ft-ov-hours">
+              ${ALL_FT_HOURS.map((h) => `
+                <label style="display:inline-flex;align-items:center;gap:0.2rem;font-size:0.75rem;cursor:pointer;background:rgba(255,255,255,0.05);padding:0.2rem 0.4rem;border-radius:6px;">
+                  <input type="checkbox" value="${h}" /> <span>${fmtHr(h)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-fire btn-sm" onclick="saveDateOverride()">Save Specific Date Override</button>
+        <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-top:0.75rem;">
+          ${Object.entries(overrides).map(([dt, hrs]) => `
+            <span class="trait-tag" style="display:inline-flex;align-items:center;gap:0.4rem;">
+              <strong>${dt}:</strong> ${hrs.length ? hrs.map(fmtHr).join(', ') : 'Blocked / Closed'}
+              <button type="button" onclick="removeDateOverride('${dt}')" style="background:none;border:none;color:#ff5b3b;cursor:pointer;font-weight:bold;">×</button>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  window.toggleWeeklyHour = function (dow, hour, checked) {
+    const s = window.FIRE_STORE.getState().settings;
+    const sched = JSON.parse(JSON.stringify(s.facetimeSchedule || { weekly: {}, overrides: {} }));
+    const cur = new Set(sched.weekly[dow] || []);
+    if (checked) cur.add(hour); else cur.delete(hour);
+    sched.weekly[dow] = [...cur].sort((a, b) => a - b);
+    window.FIRE_STORE.updateSettings({ facetimeSchedule: sched });
+  };
+
+  window.setWeeklyDayPreset = function (dow, hours) {
+    const s = window.FIRE_STORE.getState().settings;
+    const sched = JSON.parse(JSON.stringify(s.facetimeSchedule || { weekly: {}, overrides: {} }));
+    sched.weekly[dow] = [...hours];
+    window.FIRE_STORE.updateSettings({ facetimeSchedule: sched });
+    document.getElementById('admin-ft-scheduler').innerHTML = renderFaceTimeSchedulerHtml(window.FIRE_STORE.getState().settings);
+  };
+
+  window.saveDateOverride = function () {
+    const dt = document.getElementById('ft-ov-date')?.value;
+    if (!dt) { alert('Pick a specific date first.'); return; }
+    const checked = [...document.querySelectorAll('#ft-ov-hours input:checked')].map((el) => Number(el.value));
+    const s = window.FIRE_STORE.getState().settings;
+    const sched = JSON.parse(JSON.stringify(s.facetimeSchedule || { weekly: {}, overrides: {} }));
+    sched.overrides[dt] = checked.sort((a, b) => a - b);
+    window.FIRE_STORE.updateSettings({ facetimeSchedule: sched });
+    document.getElementById('admin-ft-scheduler').innerHTML = renderFaceTimeSchedulerHtml(window.FIRE_STORE.getState().settings);
+  };
+
+  window.removeDateOverride = function (dt) {
+    const s = window.FIRE_STORE.getState().settings;
+    const sched = JSON.parse(JSON.stringify(s.facetimeSchedule || { weekly: {}, overrides: {} }));
+    delete sched.overrides[dt];
+    window.FIRE_STORE.updateSettings({ facetimeSchedule: sched });
+    document.getElementById('admin-ft-scheduler').innerHTML = renderFaceTimeSchedulerHtml(window.FIRE_STORE.getState().settings);
   };
 
   // --- 4B. DEDICATED BUYER PORTAL MANAGER TAB ---

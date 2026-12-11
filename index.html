@@ -716,7 +716,7 @@
             <div class="form-field">
               <label for="co-method">Payment Method</label>
               <select id="co-method" class="select-dark">
-                <option value="Stripe (Card / Apple Pay / Klarna / Affirm)">Stripe: Card / Apple Pay / Klarna / Affirm</option>
+                <option value="Square (Card / Apple Pay / Cash App Pay)">Square: Card / Apple Pay / Cash App Pay</option>
                 <option value="Zelle">Zelle</option>
                 <option value="Cash App">Cash App</option>
                 <option value="Venmo">Venmo</option>
@@ -830,12 +830,13 @@
             <select id="ft-pup" class="select-dark"></select>
           </div>
           <div class="form-field">
-            <label for="ft-time">Preferred Time Window (EST)</label>
-            <select id="ft-time" class="select-dark">
-              <option>Morning (10am – 12pm EST)</option>
-              <option>Afternoon (1pm – 4pm EST)</option>
-              <option>Evening (5pm – 8pm EST)</option>
-            </select>
+            <label for="ft-date">Select Date (EST)</label>
+            <input type="date" id="ft-date" class="input-dark" required onchange="renderFaceTimeSlots()" />
+          </div>
+          <div class="form-field full">
+            <label>Available Hourly Slots for Selected Date</label>
+            <div id="ft-slots-grid" style="display:flex;flex-wrap:wrap;gap:0.45rem;"></div>
+            <input type="hidden" id="ft-selected-hour" required />
           </div>
         </div>
         <button type="submit" class="btn btn-fire" style="width:100%;">Request Live FaceTime</button>
