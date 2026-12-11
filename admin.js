@@ -2,7 +2,6 @@
   const ADMIN_PIN = '7621';
   let isAuthed = false;
   let activeAdminTab = 'analytics';
-  let analyticsMode = 'combined'; // 'combined' | 'live'
   let editingPupGallery = [];
 
   const fmtMoney = (n) => '$' + Number(n || 0).toLocaleString('en-US');
@@ -46,11 +45,6 @@
     renderAdminPortal();
   };
 
-  window.setAnalyticsMode = function (mode) {
-    analyticsMode = mode;
-    renderAdminPortal();
-  };
-
   // --- Main Admin Renderer ---
   window.renderAdminPortal = function () {
     const portal = document.getElementById('admin-portal');
@@ -69,48 +63,38 @@
     else if (activeAdminTab === 'copilot') renderAdminCopilot(body);
   };
 
-  // --- 1. DATA-OVERLOAD ANALYTICS PORTAL ---
+  // --- 1. DATA-OVERLOAD ANALYTICS PORTAL (100% LIVE PRODUCTION DATA) ---
   function computeAnalytics() {
     const state = window.FIRE_STORE.getState();
-    const seed = window.FIRE_DATA.SEED_TELEMETRY;
     const events = state.events || [];
     const orders = state.orders || [];
-    const useSeed = analyticsMode === 'combined';
 
-    // Monthly
-    const months = seed.monthly.map((m) => ({ ...m }));
-    if (!useSeed) months.forEach((m) => { m.views = 0; m.inquiries = 0; m.orders = 0; m.revenue = 0; });
+    const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const months = MONTH_NAMES.map((month) => ({ month, views: 0, inquiries: 0, orders: 0, revenue: 0 }));
+    const days = DAY_NAMES.map((day) => ({ day, views: 0, orders: 0 }));
+    const hours = new Array(24).fill(0);
+
     events.forEach((ev) => {
       const m = months[ev.month];
-      if (!m) return;
-      if (ev.type === 'pageview') m.views++;
-      if (ev.type === 'facetime' || ev.type === 'vip_signup' || ev.type === 'pup_detail') m.inquiries++;
-      if (ev.type === 'order') {
-        m.orders++;
-        m.revenue += Number(ev.payload.totalPrice || 0);
+      if (m) {
+        if (ev.type === 'pageview') m.views++;
+        if (ev.type === 'facetime' || ev.type === 'vip_signup' || ev.type === 'pup_detail') m.inquiries++;
+        if (ev.type === 'order') {
+          m.orders++;
+          m.revenue += Number(ev.payload?.totalPrice || 0);
+        }
       }
+      const dIdx = ev.day === 0 ? 6 : ev.day - 1;
+      if (days[dIdx]) {
+        if (ev.type === 'pageview' || ev.type === 'pup_detail') days[dIdx].views++;
+        if (ev.type === 'order') days[dIdx].orders++;
+      }
+      if (typeof ev.hour === 'number' && hours[ev.hour] !== undefined) hours[ev.hour]++;
     });
 
-    // Day of week (map JS getDay 0=Sun..6=Sat to Mon..Sun index 0..6)
-    const days = seed.byDay.map((d) => ({ ...d }));
-    if (!useSeed) days.forEach((d) => { d.views = 0; d.orders = 0; });
-    events.forEach((ev) => {
-      const idx = ev.day === 0 ? 6 : ev.day - 1;
-      if (ev.type === 'pageview' || ev.type === 'pup_detail') days[idx].views++;
-      if (ev.type === 'order') days[idx].orders++;
-    });
-
-    // Hour of day (0..23)
-    const hours = useSeed ? [...seed.byHour] : new Array(24).fill(0);
-    events.forEach((ev) => {
-      if (typeof ev.hour === 'number') hours[ev.hour]++;
-    });
-
-    // State breakdown + breed preference (counts BOTH live visitors by state & buyers!)
+    // State breakdown + breed preference (100% from real visitors & buyers)
     const stateMap = {};
-    if (useSeed) {
-      seed.byState.forEach((s) => { stateMap[s.state] = { visitors: s.buyers * 12, ...s }; });
-    }
     events.forEach((ev) => {
       const st = (ev.payload?.state || '').toUpperCase();
       if (!st || st === 'UNKNOWN') return;
@@ -122,9 +106,8 @@
       else if (b.includes('french') || b.includes('stud')) stateMap[st].frenchBulldog++;
     });
     orders.forEach((o) => {
-      if (o.refId === 'FE-2026-7621' && useSeed) return;
       const st = (o.buyerState || 'Unknown').toUpperCase();
-      if (!stateMap[st]) stateMap[st] = { state: st, visitors: 1, buyers: 0, revenue: 0, microBully: 0, toyPoodle: 0, frenchBulldog: 0 };
+      if (!stateMap[st]) stateMap[st] = { state: st, visitors: 0, buyers: 0, revenue: 0, microBully: 0, toyPoodle: 0, frenchBulldog: 0 };
       stateMap[st].buyers++;
       stateMap[st].revenue += Number(o.totalPrice || 0);
     });
@@ -138,64 +121,64 @@
       }
     });
 
-    // Pup popularity
+    // Pup & Stud popularity
     const popMap = {};
-    state.pups.forEach((p) => {
-      const base = useSeed && seed.pupPopularity[p.id] ? seed.pupPopularity[p.id] : { views: 0, details: 0, checkouts: 0 };
-      popMap[p.id] = { id: p.id, name: p.name, breed: p.breed, price: p.price, ...base };
-    });
-    state.studs.forEach((s) => {
-      const base = useSeed && seed.pupPopularity[s.id] ? seed.pupPopularity[s.id] : { views: 0, details: 0, checkouts: 0 };
-      popMap[s.id] = { id: s.id, name: s.name, breed: s.breed, price: s.studFee, ...base };
-    });
+    state.pups.forEach((p) => { popMap[p.id] = { id: p.id, name: p.name, breed: p.breed, price: p.price, views: 0, details: 0, checkouts: 0 }; });
+    state.studs.forEach((s) => { popMap[s.id] = { id: s.id, name: s.name, breed: s.breed, price: s.studFee, views: 0, details: 0, checkouts: 0 }; });
     events.forEach((ev) => {
       const id = ev.payload && ev.payload.itemId;
       if (!id || !popMap[id]) return;
       if (ev.type === 'pup_detail') { popMap[id].details++; popMap[id].views++; }
-      if (ev.type === 'checkout_start') popMap[id].checkouts++;
-      if (ev.type === 'order') popMap[id].checkouts++;
+      if (ev.type === 'checkout_start' || ev.type === 'order') popMap[id].checkouts++;
     });
     const pupRows = Object.values(popMap).sort((a, b) => (b.details + b.checkouts * 5) - (a.details + a.checkouts * 5));
 
     // Totals & KPIs
     const totalViews = months.reduce((s, m) => s + m.views, 0);
-    const totalOrders = months.reduce((s, m) => s + m.orders, 0);
-    const totalRevenue = months.reduce((s, m) => s + m.revenue, 0);
-    const depositsCollected = orders.reduce((s, o) => s + Number(o.amountPaid || 0), 0) + (useSeed ? 68500 : 0);
+    const totalOrders = orders.length;
+    const totalRevenue = orders.reduce((s, o) => s + Number(o.totalPrice || 0), 0);
+    const depositsCollected = orders.reduce((s, o) => s + Number(o.amountPaid || 0), 0);
     const pendingBalances = orders.reduce((s, o) => s + Number(o.balanceDue || 0), 0);
-    const kitCount = orders.filter((o) => o.starterKit).length + (useSeed ? 44 : 0);
-    const kitBase = orders.length + (useSeed ? 120 : 0);
-    const kitRate = kitBase ? Math.round((kitCount / kitBase) * 100) : 0;
+    const kitCount = orders.filter((o) => o.starterKit).length;
+    const kitRate = totalOrders ? Math.round((kitCount / totalOrders) * 100) : 0;
     const convRate = totalViews ? ((totalOrders / totalViews) * 100).toFixed(2) : '0.00';
     const avgOrder = totalOrders ? Math.round(totalRevenue / totalOrders) : 0;
 
     // Peak summaries
-    const busiestMonth = [...months].sort((a, b) => b.revenue - a.revenue)[0];
+    const busiestMonth = [...months].sort((a, b) => b.views - a.views || b.revenue - a.revenue)[0];
     const busiestDay = [...days].sort((a, b) => b.views - a.views)[0];
-    const peakHourIdx = hours.indexOf(Math.max(...hours));
+    const maxHr = Math.max(...hours);
+    const peakHourIdx = maxHr > 0 ? hours.indexOf(maxHr) : 0;
     const fmtHour = (h) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 
     // Payment methods
-    const methodCounts = useSeed
-      ? { Zelle: 52, 'Cash App': 41, Venmo: 24, 'Card / Apple Pay / Financing': 19, 'Cash (In-Person)': 15 }
-      : {};
+    const methodCounts = {};
     orders.forEach((o) => {
-      if (o.refId === 'FE-2026-7621' && useSeed) return;
       methodCounts[o.method] = (methodCounts[o.method] || 0) + 1;
     });
 
-    // Search terms
-    const searches = events.filter((e) => e.type === 'search' && e.payload.q).map((e) => e.payload.q);
+    // Repeat customers computed from real orders
+    const custMap = {};
+    orders.forEach((o) => {
+      const key = (o.buyerEmail || o.buyerPhone || o.buyerName || '').toLowerCase();
+      if (!key) return;
+      if (!custMap[key]) custMap[key] = { name: o.buyerName, state: o.buyerState || '—', orders: 0, totalSpent: 0, favorite: o.breed };
+      custMap[key].orders++;
+      custMap[key].totalSpent += Number(o.totalPrice || 0);
+    });
+    const repeatCustomers = Object.values(custMap).filter((c) => c.orders >= 2).sort((a, b) => b.totalSpent - a.totalSpent);
+
+    const searches = events.filter((e) => e.type === 'search' && e.payload?.q).map((e) => e.payload.q);
 
     return {
       months, days, hours, stateRows, pupRows, totalViews, totalOrders, totalRevenue,
       depositsCollected, pendingBalances, kitRate, convRate, avgOrder,
-      busiestMonth, busiestDay, peakHourLabel: fmtHour(peakHourIdx),
+      busiestMonth, busiestDay, peakHourLabel: maxHr > 0 ? fmtHour(peakHourIdx) : '—',
       methodCounts, searches, devices,
-      repeatCustomers: useSeed ? seed.repeatCustomers : [],
+      repeatCustomers,
       vipCount: state.vip.length,
       facetimeCount: state.facetime.length,
-      recentEvents: [...events].reverse().slice(0, 12)
+      recentEvents: [...events].reverse().slice(0, 15)
     };
   }
 
@@ -238,18 +221,16 @@
     container.innerHTML = `
       <div class="admin-toolbar">
         <div>
-          <h3 style="font-size:1.35rem;">🔥 Fire Exotics Business &amp; Customer Intelligence</h3>
+          <h3 style="font-size:1.35rem;">🔥 Fire Exotics Live Business &amp; Customer Intelligence</h3>
           <p style="font-size:0.84rem;color:var(--text-muted);">
+            100% Real Production Data •
             Peak Month: <strong style="color:var(--fire-gold);">${d.busiestMonth.month}</strong> •
             Peak Day: <strong style="color:var(--fire-gold);">${d.busiestDay.day}</strong> •
             Peak Hour: <strong style="color:var(--fire-gold);">${d.peakHourLabel}</strong> •
             Top Pup/Stud: <strong style="color:var(--fire-gold);">${d.pupRows[0]?.name || '—'}</strong>
           </p>
         </div>
-        <div style="display:flex;gap:0.45rem;">
-          <button class="pill-btn ${analyticsMode === 'combined' ? 'active' : ''}" onclick="setAnalyticsMode('combined')">All-Time + Live</button>
-          <button class="pill-btn ${analyticsMode === 'live' ? 'active' : ''}" onclick="setAnalyticsMode('live')">Live Session Only</button>
-        </div>
+        <span class="trait-tag">🟢 Live Supabase Telemetry</span>
       </div>
 
       <div class="kpi-grid">

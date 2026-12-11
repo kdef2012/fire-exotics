@@ -60,7 +60,7 @@
     studs: load(KEYS.studs, DATA.STUDS),
     females: load(KEYS.females, DATA.FEMALES),
     productions: load(KEYS.productions, DATA.PAST_PRODUCTIONS),
-    orders: load(KEYS.orders, DATA.SEED_TELEMETRY.sampleOrders),
+    orders: load(KEYS.orders, []).filter((o) => o.refId !== 'FE-2026-7621'),
     vip: load(KEYS.vip, []),
     facetime: load(KEYS.facetime, []),
     events: load(KEYS.events, []),

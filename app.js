@@ -792,7 +792,7 @@
     const order = STORE.findOrder(ref);
     const out = document.getElementById('bp-result');
     if (!order) {
-      out.innerHTML = `<div class="calc-result" style="border-color:#ff2e00;">No reservation found for <strong>${ref}</strong>. Try demo ID <code>FE-2026-7621</code> or reserve a pup first!</div>`;
+      out.innerHTML = `<div class="calc-result" style="border-color:#ff2e00;">No reservation found for <strong>${ref}</strong>. Please check your Reference ID from your confirmation receipt.</div>`;
       return;
     }
     out.innerHTML = `
