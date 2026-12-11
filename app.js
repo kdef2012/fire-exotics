@@ -331,7 +331,8 @@
       </div>
     `).join('');
 
-    document.getElementById('females-grid').innerHTML = state.females.map((f) => `
+    const femEl = document.getElementById('females-grid');
+    femEl.innerHTML = state.females.length ? state.females.map((f) => `
       <div class="info-card">
         <span class="eyebrow">${f.breed}</span>
         <h3>${f.name}</h3>
@@ -342,7 +343,10 @@
           <span class="trait-tag">${f.testing}</span>
         </div>
       </div>
-    `).join('');
+    `).join('') : `<div class="info-card" style="grid-column:1/-1;text-align:center;">
+      <h3>Foundation Dams Showcase</h3>
+      <p>Pedigrees, DNA panels, and mother profiles are being updated. Contact us or join the VIP Litter Drop for upcoming dam details.</p>
+    </div>`;
 
     document.getElementById('productions-grid').innerHTML = state.productions.map((pr) => `
       <div class="pup-card">
@@ -361,7 +365,8 @@
       </div>
     `).join('');
 
-    document.getElementById('reviews-grid').innerHTML = DATA.REVIEWS.map((r) => `
+    const revEl = document.getElementById('reviews-grid');
+    revEl.innerHTML = DATA.REVIEWS.length ? DATA.REVIEWS.map((r) => `
       <div class="info-card">
         <div style="color:var(--fire-gold);margin-bottom:0.45rem;">${'★'.repeat(r.rating)}</div>
         <p style="color:#efe6df;margin-bottom:0.85rem;">“${r.text}”</p>
@@ -370,7 +375,10 @@
           <span>${r.pup}</span>
         </div>
       </div>
-    `).join('');
+    `).join('') : `<div class="info-card" style="grid-column:1/-1;text-align:center;">
+      <h3>Verified Fire Exotics Reviews</h3>
+      <p>Verified customer testimonials and pickup photos will be posted here with family permission.</p>
+    </div>`;
 
     document.getElementById('faq-list').innerHTML = DATA.FAQS.map((item, idx) => `
       <div class="faq-item ${idx === 0 ? 'open' : ''}">

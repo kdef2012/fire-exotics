@@ -45,6 +45,14 @@
     renderAdminPortal();
   };
 
+  window.wipeLiveAnalytics = async function () {
+    if (!confirm('Wipe all recorded analytics events from Supabase & this browser so counters start fresh at 0?')) return;
+    await window.FIRE_SUPABASE?.clearAllAnalytics();
+    localStorage.removeItem('fe_v2_events');
+    window.FIRE_STORE.getState().events = [];
+    renderAdminPortal();
+  };
+
   // --- Main Admin Renderer ---
   window.renderAdminPortal = function () {
     const portal = document.getElementById('admin-portal');
@@ -230,7 +238,10 @@
             Top Pup/Stud: <strong style="color:var(--fire-gold);">${d.pupRows[0]?.name || '—'}</strong>
           </p>
         </div>
-        <span class="trait-tag">🟢 Live Supabase Telemetry</span>
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+          <span class="trait-tag">🟢 Live Supabase Telemetry</span>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="wipeLiveAnalytics()">🗑️ Wipe Test Analytics</button>
+        </div>
       </div>
 
       <div class="kpi-grid">
@@ -268,8 +279,9 @@
               <thead><tr><th>State</th><th>Visitors</th><th>Buyers</th><th>Revenue</th><th>Micro Bully</th><th>Toy Poodle</th><th>Frenchie</th><th>Top Breed</th></tr></thead>
               <tbody>
                 ${d.stateRows.map((s) => {
-                  const top = s.microBully >= s.toyPoodle && s.microBully >= s.frenchBulldog ? 'Micro Bully' :
-                    (s.toyPoodle >= s.frenchBulldog ? 'Toy Poodle' : 'French Bulldog');
+                  const hasBreed = (s.microBully + s.toyPoodle + s.frenchBulldog) > 0;
+                  const top = !hasBreed ? '—' : (s.microBully >= s.toyPoodle && s.microBully >= s.frenchBulldog ? 'Micro Bully' :
+                    (s.toyPoodle >= s.frenchBulldog ? 'Toy Poodle' : 'French Bulldog'));
                   return `<tr>
                     <td><strong>${s.state}</strong></td>
                     <td>${s.visitors || 0}</td>

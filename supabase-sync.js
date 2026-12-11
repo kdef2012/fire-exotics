@@ -107,6 +107,9 @@
     },
     async insertEvent(ev) {
       if (sb) await sb.from('analytics_events').insert({ event_type: ev.type, payload: ev.payload, month_idx: ev.month, day_idx: ev.day, hour_idx: ev.hour });
+    },
+    async clearAllAnalytics() {
+      if (sb) await sb.from('analytics_events').delete().neq('id', 0);
     }
   };
 })();

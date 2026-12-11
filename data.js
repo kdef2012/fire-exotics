@@ -227,86 +227,20 @@ window.FIRE_DATA.STUDS = [
   }
 ];
 
-window.FIRE_DATA.FEMALES = [
-  {
-    name: 'Crimson',
-    breed: 'Red Toy Poodle',
-    color: 'Deep Mahogany Red',
-    weight: '6.5 lbs',
-    status: 'Dam of Festive Red Litter (Dancer, Comet, Dasher)',
-    testing: 'Embark DNA Clear • Patella & Eye Checked',
-    note: 'Produces rich, non-fading dark red coats with classic teddy-bear proportions.'
-  },
-  {
-    name: 'Ember',
-    breed: 'Micro Bully',
-    color: 'Chocolate Tri',
-    weight: '28 lbs (12.5" tall)',
-    status: 'Dam of Oct 21 Micro Bully Litter (Roux, Cairo, Chanel)',
-    testing: 'Health Panel Clear • Structure & Temperament Evaluated',
-    note: 'Compact, thick bone, clean topline, and exceptional maternal temperament.'
-  },
-  {
-    name: 'Nova',
-    breed: 'French Bulldog',
-    color: 'Lilac & Tan (Fluffy Carrier)',
-    weight: '22 lbs',
-    status: 'Upcoming Pairing with TANTRUM',
-    testing: '4-Panel Health Clear • Spine & Naress Assessed',
-    note: 'Waitlist open for upcoming Isabella, Lilac & Visual Fluffy French Bulldog litters.'
-  }
-];
+window.FIRE_DATA.FEMALES = [];
 
 window.FIRE_DATA.PAST_PRODUCTIONS = [
   {
     name: 'Titan',
     breed: 'Doberman Pinscher',
     color: 'Black & Rust',
-    age: 'Adult Update (2 yrs)',
+    age: 'Fire Exotics Program',
     image: 'assets/images/doberman.jpg',
-    caption: 'Confident, athletic protection & family companion raised from Fire Exotics foundations.'
-  },
-  {
-    name: 'Blaze',
-    breed: 'Micro Bully',
-    color: 'Blue Tri',
-    age: '14 Months Old',
-    image: 'assets/images/khaos.jpg',
-    caption: 'Compact powerhouse with wide chest and calm, loving home temperament.'
-  },
-  {
-    name: 'Cinnamon',
-    breed: 'Toy Poodle',
-    color: 'Apricot / Red',
-    age: '1 Year Update',
-    image: 'assets/images/maple.png',
-    caption: 'Living her best life in Charlotte, NC — 6 lbs full grown with plush curls.'
+    caption: 'Confident, athletic protection & family companion from Fire Exotics.'
   }
 ];
 
-window.FIRE_DATA.REVIEWS = [
-  {
-    author: 'Marcus & Nia T.',
-    location: 'Atlanta, GA',
-    pup: 'Micro Bully',
-    rating: 5,
-    text: 'We drove up from Atlanta after doing two live FaceTime calls. Everything was transparent, clean, and professional. Our boy has the best temperament and turns heads everywhere we walk!'
-  },
-  {
-    author: 'Danielle R.',
-    location: 'Raleigh, NC',
-    pup: 'Red Toy Poodle',
-    rating: 5,
-    text: 'Fire Exotics kept us updated with weekly videos until go-home day. Deposit via Zelle was seamless and our purchase agreement + shot records were ready at pickup.'
-  },
-  {
-    author: 'Devon K.',
-    location: 'Charlotte, NC',
-    pup: 'Stud Service — Tantrum',
-    rating: 5,
-    text: 'Locked in Tantrum for our female and shipped overnight chilled. Great communication, progesterone timing advice, and we got 4 healthy fluffy & carrier pups!'
-  }
-];
+window.FIRE_DATA.REVIEWS = [];
 
 window.FIRE_DATA.FAQS = [
   {
