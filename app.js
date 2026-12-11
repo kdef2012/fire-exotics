@@ -228,72 +228,77 @@
   document.getElementById('sex-filter').addEventListener('change', renderPups);
   document.getElementById('sort-filter').addEventListener('change', renderPups);
 
-  // --- 3. Render Stud + Progesterone Booking Calendar (Feature 9) ---
+  // --- 3. Render Studs (Tantrum & TTG) + Progesterone Booking Calendar ---
   function renderStuds() {
     const state = STORE.getState();
-    const s = state.studs[0];
+    const studs = state.studs;
     const windows = state.settings.studWindows || ['Dec 12 – Dec 22, 2026', 'Jan 4 – Jan 18, 2027'];
-    document.getElementById('stud-container').innerHTML = `
-      <div class="stud-img-box">
-        <img src="${s.image}" alt="${s.name} — ${s.subtitle}" />
-      </div>
-      <div>
-        <span class="eyebrow">${s.subtitle}</span>
-        <h3 style="font-size:2.1rem;font-weight:900;margin-bottom:0.35rem;">${s.name}</h3>
-        <p style="color:var(--fire-gold);font-weight:800;font-size:1.15rem;margin-bottom:0.8rem;">
-          Stud Fee: ${fmtMoney(s.studFee)} • Lock-In Deposit: ${fmtMoney(s.lockInFee)}
-        </p>
-        <p style="color:#d7cbc4;font-size:0.94rem;margin-bottom:1rem;">${s.bio}</p>
-        <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:0.5rem;">
-          <strong>Color:</strong> ${s.color} &nbsp;|&nbsp; <strong>Coat:</strong> ${s.coat} &nbsp;|&nbsp; <strong>Location:</strong> ${s.location}
+    document.getElementById('stud-container').innerHTML = studs.map((s, idx) => `
+      <div class="stud-showcase" style="${idx > 0 ? 'margin-top:1.75rem;' : ''}">
+        <div class="stud-img-box">
+          <img src="${s.image}" alt="${s.name} — ${s.subtitle}" />
         </div>
-        <div class="dna-chips">
-          ${s.genetics.map((g) => `
-            <div class="dna-chip" title="${g.desc}">
-              <code>${g.code}</code>
-              <span>${g.label}</span>
-            </div>
-          `).join('')}
-        </div>
+        <div>
+          <span class="eyebrow">${s.subtitle}</span>
+          <h3 style="font-size:2.1rem;font-weight:900;margin-bottom:0.35rem;">${s.name}</h3>
+          <p style="color:var(--fire-gold);font-weight:800;font-size:1.15rem;margin-bottom:0.8rem;">
+            Stud Fee: ${fmtMoney(s.studFee)} • Lock-In Deposit: ${fmtMoney(s.lockInFee)}
+          </p>
+          <p style="color:#d7cbc4;font-size:0.94rem;margin-bottom:1rem;">${s.bio}</p>
+          <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:0.5rem;">
+            <strong>Color:</strong> ${s.color} &nbsp;|&nbsp; <strong>Coat:</strong> ${s.coat} &nbsp;|&nbsp; <strong>Location:</strong> ${s.location}
+          </div>
+          <div class="dna-chips">
+            ${(s.genetics || []).map((g) => `
+              <div class="dna-chip" title="${g.desc}">
+                <code>${g.code}</code>
+                <span>${g.label}</span>
+              </div>
+            `).join('')}
+          </div>
 
-        <div class="summary-box" style="margin-top:1rem;">
-          <span class="eyebrow">Breeder-to-Breeder Booking &amp; Progesterone Timing</span>
-          <div class="form-grid" style="margin:0.5rem 0;">
-            <div class="form-field full">
-              <label for="stud-open-window">Available Stud Collection Windows (Set by Kennel)</label>
-              <select id="stud-open-window" class="select-dark">
-                ${windows.map((w) => `<option value="${w}">${w} — Open</option>`).join('')}
-              </select>
+          <div class="summary-box" style="margin-top:1rem;">
+            <span class="eyebrow">Breeder-to-Breeder Booking &amp; Progesterone Timing</span>
+            <div class="form-grid" style="margin:0.5rem 0;">
+              <div class="form-field full">
+                <label>Available Stud Collection Windows (Set by Kennel)</label>
+                <select id="stud-open-window-${s.id}" class="select-dark">
+                  ${windows.map((w) => `<option value="${w}">${w} — Open</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Female Heat Day 1</label>
+                <input type="date" id="stud-heat-date-${s.id}" class="input-dark" onchange="updateProgesteroneWindow('${s.id}')" />
+              </div>
+              <div class="form-field">
+                <label>Breeding Method</label>
+                <select id="stud-service-type-${s.id}" class="select-dark" onchange="updateProgesteroneWindow('${s.id}')">
+                  <option value="Winston-Salem AI">Winston-Salem AI ($0 ship)</option>
+                  <option value="Overnight Chilled Shipping">Overnight Chilled (+$175 est.)</option>
+                </select>
+              </div>
             </div>
-            <div class="form-field">
-              <label for="stud-heat-date">Female Heat Day 1</label>
-              <input type="date" id="stud-heat-date" class="input-dark" onchange="updateProgesteroneWindow()" />
+            <div id="progesterone-guide-${s.id}" style="font-size:0.83rem;color:#ffd9ad;">
+              Select your female's Day 1 heat date to calculate optimal progesterone test &amp; breeding days (Days 9–13).
             </div>
-            <div class="form-field">
-              <label for="stud-service-type">Breeding Method</label>
-              <select id="stud-service-type" class="select-dark" onchange="updateProgesteroneWindow()">
-                <option value="Winston-Salem AI">Winston-Salem AI ($0 ship)</option>
-                <option value="Overnight Chilled Shipping">Overnight Chilled (+$175 est.)</option>
-              </select>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.55rem;border-top:1px solid rgba(255,120,40,0.2);padding-top:0.45rem;">
+              <strong>Outside Breeder Requirements:</strong> Signed stud agreement, verified lock-in deposit, progesterone timing, negative brucellosis test, female registration/info, and approved shipping schedule. <em>No guarantees on pregnancy, litter size, or colors.</em>
             </div>
           </div>
-          <div id="progesterone-guide" style="font-size:0.83rem;color:#ffd9ad;">
-            Select your female's Day 1 heat date to calculate optimal progesterone test &amp; breeding days (Days 9–13).
+
+          <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:1rem;">
+            <button type="button" class="btn btn-fire" onclick="openStudCheckout('${s.id}')">Book a Date with Destiny (${fmtMoney(s.lockInFee)} Lock-In) 🔥</button>
+            <button type="button" class="btn btn-outline-fire" onclick="openFaceTimeModal(null, 'Stud Service: ${s.name}')">Inquire Pedigree &amp; Shipping</button>
           </div>
         </div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:1rem;">
-          <button type="button" class="btn btn-fire" onclick="openStudCheckout('${s.id}')">Book a Date with Destiny (${fmtMoney(s.lockInFee)} Lock-In) 🔥</button>
-          <button type="button" class="btn btn-outline-fire" onclick="openFaceTimeModal(null, 'Stud Service: TANTRUM')">Inquire Pedigree &amp; Shipping</button>
-        </div>
       </div>
-    `;
+    `).join('');
   }
 
-  window.updateProgesteroneWindow = function () {
-    const dtStr = document.getElementById('stud-heat-date')?.value;
-    const method = document.getElementById('stud-service-type')?.value;
-    const out = document.getElementById('progesterone-guide');
+  window.updateProgesteroneWindow = function (studId = 'tantrum') {
+    const dtStr = document.getElementById(`stud-heat-date-${studId}`)?.value;
+    const method = document.getElementById(`stud-service-type-${studId}`)?.value;
+    const out = document.getElementById(`progesterone-guide-${studId}`);
     if (!out) return;
     if (!dtStr) {
       out.innerHTML = 'Select your female\'s Day 1 heat date to calculate optimal progesterone test &amp; breeding days.';
@@ -309,7 +314,7 @@
       <strong>Recommended Schedule (${method}):</strong>
       1st Progesterone Test: <strong>${addDays(6)}</strong> (Day 7) •
       Target Breeding Window: <strong>${addDays(9)} – ${addDays(12)}</strong> (Days 10–13).
-      Lock in now to reserve Tantrum's collection slot.
+      Lock in now to reserve collection slot.
     `;
   };
 
@@ -540,7 +545,7 @@
     const stud = STORE.getState().studs.find((s) => s.id === id);
     if (!stud) return;
     STORE.trackEvent('checkout_start', { itemId: stud.id, breed: stud.breed });
-    const win = document.getElementById('stud-open-window')?.value || '';
+    const win = document.getElementById(`stud-open-window-${id}`)?.value || '';
     activeCheckoutItem = { type: 'stud', item: stud, windowNote: win };
     document.getElementById('checkout-title').textContent = `Book Stud: ${stud.name}`;
     document.getElementById('checkout-subtitle').textContent = `${stud.subtitle} • Window: ${win || 'Open'} • DNA: ${stud.dna}`;
@@ -808,6 +813,7 @@
       </div>
       <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
         <button type="button" class="btn btn-fire btn-sm" onclick="downloadPurchaseAgreement('${order.refId}')">📄 Download Contract</button>
+        <button type="button" class="btn btn-outline-fire btn-sm" onclick="closeModal('buyer-portal-modal'); document.getElementById('care')?.scrollIntoView({behavior:'smooth'})">📋 Shot &amp; Care Checklist</button>
         ${order.balanceDue > 0 ? `<button type="button" class="btn btn-outline-fire btn-sm" onclick="makePortalMilestonePayment('${order.refId}')">Pay \$500 Toward Balance</button>` : ''}
       </div>
     `;
