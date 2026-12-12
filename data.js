@@ -117,7 +117,7 @@ window.FIRE_DATA.PUPS = [
     price: 2000,
     deposit: 500,
     status: 'Reserve for Jan 23',
-    image: 'assets/images/dancer.png',
+    image: 'assets/images/dancer.jpg',
     tagline: 'Dark red Toy Poodle with festive charm.',
     bio: 'Meet Dancer, a gorgeous dark red Toy Poodle with a festive name and plenty of charm. This little girl is a beautiful addition to Fire Exotics, and we look forward to watching her grow into a cherished companion.',
     traits: ['Dark Red Coat', 'Hypoallergenic', 'Toy Size', 'Sweet Temperament']
@@ -137,7 +137,7 @@ window.FIRE_DATA.PUPS = [
     price: 2000,
     deposit: 500,
     status: 'Reserve for Jan 23',
-    image: 'assets/images/comet.png',
+    image: 'assets/images/comet.jpg',
     tagline: 'Little star of the Fire Exotics family.',
     bio: 'Meet Comet, our beautiful dark red Toy Poodle girl! Her festive name is a perfect fit for this little star of the Fire Exotics family. We cannot wait to see her personality blossom as she grows.',
     traits: ['Dark Red Coat', 'Low-Shedding Curls', 'Family Raised', 'AKC/CKC Eligible*']
@@ -157,7 +157,7 @@ window.FIRE_DATA.PUPS = [
     price: 1500,
     deposit: 500,
     status: 'Reserve for Jan 23',
-    image: 'assets/images/dasher.png',
+    image: 'assets/images/dasher.jpg',
     tagline: 'Handsome red Toy Poodle boy.',
     bio: 'Meet Dasher, our handsome red Toy Poodle boy! With his festive name and adorable little face, Dasher is a charming addition to the Fire Exotics family. We look forward to finding the perfect forever home for him.',
     traits: ['Rich Red Coat', 'Playful & Smart', 'Hypoallergenic', 'Early Socialized']
