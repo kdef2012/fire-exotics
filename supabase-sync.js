@@ -43,8 +43,9 @@
     async bootstrap(store) {
       if (!sb) return;
       try {
-        const [{ data: pups }, { data: orders }, { data: vips }, { data: fts }, { data: evs }] = await Promise.all([
+        const [{ data: pups }, { data: studs }, { data: orders }, { data: vips }, { data: fts }, { data: evs }] = await Promise.all([
           sb.from('pups').select('*'),
+          sb.from('studs').select('*'),
           sb.from('orders').select('*').order('created_at', { ascending: false }),
           sb.from('vip_leads').select('*').order('created_at', { ascending: false }),
           sb.from('facetime_requests').select('*').order('created_at', { ascending: false }),
@@ -55,8 +56,23 @@
         if (pups && pups.length > 0) {
           state.pups = pups.map(mapRowToPup);
         } else {
-          // First-run seed into the new Supabase project
           await sb.from('pups').upsert(state.pups.map(mapPupToRow));
+        }
+
+        if (studs && studs.length > 0) {
+          state.studs = studs.map((s) => ({
+            id: s.id, name: s.name, subtitle: s.subtitle, breed: s.breed,
+            color: s.color, coat: s.coat, dna: s.dna, studFee: s.stud_fee,
+            lockInFee: s.lock_in_fee, location: s.location, image: s.image,
+            bio: s.bio, genetics: s.genetics || []
+          }));
+        } else {
+          await sb.from('studs').upsert(state.studs.map((s) => ({
+            id: s.id, name: s.name, subtitle: s.subtitle, breed: s.breed,
+            color: s.color, coat: s.coat, dna: s.dna, stud_fee: s.studFee,
+            lock_in_fee: s.lockInFee, location: s.location, image: s.image,
+            bio: s.bio, genetics: s.genetics || []
+          })));
         }
 
         if (orders && orders.length > 0) {
@@ -88,6 +104,16 @@
     },
     async upsertPup(p) { if (sb) await sb.from('pups').upsert(mapPupToRow(p)); },
     async deletePup(id) { if (sb) await sb.from('pups').delete().eq('id', id); },
+    async upsertStud(s) {
+      if (!sb) return;
+      await sb.from('studs').upsert({
+        id: s.id, name: s.name, subtitle: s.subtitle, breed: s.breed,
+        color: s.color, coat: s.coat, dna: s.dna, stud_fee: s.studFee,
+        lock_in_fee: s.lockInFee, location: s.location, image: s.image,
+        bio: s.bio, genetics: s.genetics || []
+      });
+    },
+    async deleteStud(id) { if (sb) await sb.from('studs').delete().eq('id', id); },
     async upsertOrder(o) {
       if (!sb) return;
       await sb.from('orders').upsert({

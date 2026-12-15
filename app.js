@@ -333,14 +333,17 @@
 
     const femEl = document.getElementById('females-grid');
     femEl.innerHTML = state.females.length ? state.females.map((f) => `
-      <div class="info-card">
-        <span class="eyebrow">${f.breed}</span>
-        <h3>${f.name}</h3>
-        <p style="color:var(--fire-gold);font-weight:700;font-size:0.85rem;margin-bottom:0.5rem;">${f.color} • ${f.weight}</p>
-        <p style="margin-bottom:0.6rem;">${f.note}</p>
-        <div class="trait-tags">
-          <span class="trait-tag">${f.status}</span>
-          <span class="trait-tag">${f.testing}</span>
+      <div class="pup-card">
+        ${f.image ? `<div class="pup-img-wrap"><img src="${f.image}" alt="${f.name} — ${f.breed}" loading="lazy" /></div>` : ''}
+        <div class="pup-body">
+          <span class="eyebrow">${f.breed}</span>
+          <h3 style="margin-bottom:0.25rem;">${f.name}</h3>
+          <p style="color:var(--fire-gold);font-weight:700;font-size:0.85rem;margin-bottom:0.5rem;">${f.color} • ${f.weight}</p>
+          <p class="pup-bio">${f.note}</p>
+          <div class="trait-tags" style="margin-bottom:0;">
+            <span class="trait-tag">${f.status}</span>
+            <span class="trait-tag">${f.testing}</span>
+          </div>
         </div>
       </div>
     `).join('') : `<div class="info-card" style="grid-column:1/-1;text-align:center;">
@@ -403,18 +406,20 @@
     });
 
     calcSelect.innerHTML = state.pups.map((p) => `<option value="${p.id}">${p.name} — ${p.breed} (${fmtMoney(p.price)})</option>`).join('') +
-      `<option value="tantrum">${state.studs[0].name} — Fluffy Frenchie Stud (${fmtMoney(state.studs[0].studFee)})</option>`;
+      state.studs.map((s) => `<option value="stud:${s.id}">${s.name} — ${s.subtitle || s.breed} (${fmtMoney(s.studFee)})</option>`).join('');
     ftSelect.innerHTML = state.pups.map((p) => `<option value="${p.name} (${p.breed})">${p.name} — ${p.breed}</option>`).join('') +
-      `<option value="Stud Service: TANTRUM">Stud Service: TANTRUM</option>`;
+      state.studs.map((s) => `<option value="Stud Service: ${s.name}">Stud Service: ${s.name}</option>`).join('');
 
     const updatePaymentCalc = () => {
       const id = calcSelect.value;
       const plan = document.getElementById('calc-plan-type').value;
       const breedingFee = Number(document.getElementById('calc-breeding').value);
-      const pupObj = state.pups.find((p) => p.id === id);
-      const base = id === 'tantrum' ? state.studs[0].studFee : (pupObj ? pupObj.price : 3000);
-      const total = base + (id === 'tantrum' ? 0 : breedingFee);
-      const deposit = state.settings.depositAmount;
+      const isStud = id.startsWith('stud:');
+      const studObj = isStud ? state.studs.find((s) => s.id === id.slice(5)) : null;
+      const pupObj = !isStud ? state.pups.find((p) => p.id === id) : null;
+      const base = isStud ? (studObj ? studObj.studFee : 1000) : (pupObj ? pupObj.price : 3000);
+      const total = base + (isStud ? 0 : breedingFee);
+      const deposit = isStud ? (studObj ? studObj.lockInFee : 500) : state.settings.depositAmount;
       const remaining = Math.max(0, total - deposit);
 
       let html = `<div><strong>Total Estimated Price:</strong> ${fmtMoney(total)}</div>`;

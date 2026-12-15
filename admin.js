@@ -65,6 +65,7 @@
     const body = document.getElementById('admin-body');
     if (activeAdminTab === 'analytics') renderAnalytics(body);
     else if (activeAdminTab === 'pups') renderAdminPups(body);
+    else if (activeAdminTab === 'program') renderAdminProgram(body);
     else if (activeAdminTab === 'portal') renderAdminBuyerPortal(body);
     else if (activeAdminTab === 'orders') renderAdminOrders(body);
     else if (activeAdminTab === 'kennel') renderAdminKennel(body);
@@ -591,11 +592,10 @@
     a.click();
   };
 
-  // --- 4. KENNEL SETTINGS, STUDS & SUPABASE ---
+  // --- 4. KENNEL SETTINGS, CAM & FACETIME CALENDAR ---
   function renderAdminKennel(container) {
     const state = window.FIRE_STORE.getState();
     const s = state.settings;
-    const stud = state.studs[0];
     const sbCfg = window.FIRE_SUPABASE?.getConfig() || { url: '', key: '' };
     const sbConnected = window.FIRE_SUPABASE?.isConnected();
     container.innerHTML = `
@@ -640,8 +640,8 @@
         ${renderFaceTimeSchedulerHtml(s)}
       </div>
 
-      <div class="admin-charts-grid">
-        <form class="admin-panel" onsubmit="saveKennelSettings(event)">
+      <div class="admin-panel" style="margin-bottom:1rem;">
+        <form onsubmit="saveKennelSettings(event)">
           <h4>⚙️ Payment Handles &amp; Pricing Settings</h4>
           <div class="form-grid">
             <div class="form-field"><label>Standard Deposit ($)</label><input type="number" id="ks-dep" class="input-dark" value="${s.depositAmount}" /></div>
@@ -652,23 +652,275 @@
           </div>
           <button type="submit" class="btn btn-fire btn-sm">Save Kennel Settings</button>
         </form>
-
-        <form class="admin-panel" onsubmit="saveAdminStud(event)">
-          <h4>🧬 Stud Pricing &amp; Bio (${stud.name})</h4>
-          <div class="form-grid">
-            <div class="form-field"><label>Stud Fee ($)</label><input type="number" id="st-fee" class="input-dark" value="${stud.studFee}" /></div>
-            <div class="form-field"><label>Lock-In Deposit ($)</label><input type="number" id="st-lock" class="input-dark" value="${stud.lockInFee}" /></div>
-            <div class="form-field full"><label>DNA String</label><input id="st-dna" class="input-dark" value="${stud.dna}" /></div>
-            <div class="form-field full"><label>Bio</label><textarea id="st-bio" rows="3" class="textarea-dark">${stud.bio}</textarea></div>
-          </div>
-          <button type="submit" class="btn btn-fire btn-sm">Update Stud</button>
-        </form>
       </div>
       <div style="margin-top:1rem;text-align:right;">
-        <button type="button" class="btn btn-ghost btn-sm" onclick="window.FIRE_STORE.resetDemoData()">Reset All Local Demo Data</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="window.FIRE_STORE.resetDemoData()">Reset All Local Cache</button>
       </div>
     `;
   }
+
+  // --- 4A. STUDS, FEMALES & PAST PRODUCTIONS FULL CRUD ---
+  let editStudImg = '';
+  let editFemaleImg = '';
+  let editProdImg = '';
+
+  function renderAdminProgram(container, editStudId = null, editFemIdx = -1, editProdIdx = -1) {
+    const state = window.FIRE_STORE.getState();
+    const st = editStudId ? state.studs.find((x) => x.id === editStudId) : null;
+    const fem = editFemIdx >= 0 ? state.females[editFemIdx] : null;
+    const prod = editProdIdx >= 0 ? state.productions[editProdIdx] : null;
+    if (st && !editStudImg) editStudImg = st.image || '';
+    if (fem && !editFemaleImg) editFemaleImg = fem.image || '';
+    if (prod && !editProdImg) editProdImg = prod.image || '';
+
+    container.innerHTML = `
+      <!-- STUDS CRUD -->
+      <div class="admin-charts-grid" style="align-items:start;margin-bottom:1.25rem;">
+        <form class="admin-panel" onsubmit="saveAdminStudFull(event)">
+          <h4>${st ? `✏️ Edit Stud: ${st.name}` : '➕ Add New Stud (for Stud Lock-In)'}</h4>
+          <input type="hidden" id="sd-id" value="${st ? st.id : ''}" />
+          <div class="form-grid">
+            <div class="form-field"><label>Stud Name (Shows on Stud Lock-In)</label><input id="sd-name" class="input-dark" required value="${st ? st.name : ''}" placeholder="e.g. TTG or TANTRUM" /></div>
+            <div class="form-field"><label>Subtitle</label><input id="sd-sub" class="input-dark" value="${st ? (st.subtitle || '') : 'Merle Micro Bully Stud'}" /></div>
+            <div class="form-field"><label>Breed</label><input id="sd-breed" class="input-dark" required value="${st ? st.breed : 'Micro Bully'}" /></div>
+            <div class="form-field"><label>Color</label><input id="sd-color" class="input-dark" value="${st ? st.color : ''}" placeholder="Merle" /></div>
+            <div class="form-field"><label>Coat</label><input id="sd-coat" class="input-dark" value="${st ? st.coat : 'Short / Sleek'}" /></div>
+            <div class="form-field"><label>DNA String</label><input id="sd-dna" class="input-dark" value="${st ? st.dna : ''}" /></div>
+            <div class="form-field"><label>Stud Fee ($)</label><input type="number" id="sd-fee" class="input-dark" required value="${st ? st.studFee : 1000}" /></div>
+            <div class="form-field"><label>Lock-In Fee ($)</label><input type="number" id="sd-lock" class="input-dark" required value="${st ? st.lockInFee : 500}" /></div>
+            <div class="form-field full"><label>Bio / Description</label><textarea id="sd-bio" rows="2" class="textarea-dark">${st ? st.bio : ''}</textarea></div>
+            <div class="form-field full">
+              <label>Upload Stud Picture</label>
+              <input type="file" accept="image/*" class="input-dark" onchange="uploadSingleAdminImg(event, 'stud')" />
+              ${editStudImg ? `<img src="${editStudImg}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;margin-top:0.4rem;border:1px solid var(--fire-orange);" />` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <button type="submit" class="btn btn-fire btn-sm">${st ? 'Save Stud Changes' : 'Add Stud'}</button>
+            ${st ? `<button type="button" class="btn btn-ghost btn-sm" onclick="cancelEditProgram('stud')">Cancel</button>` : ''}
+          </div>
+        </form>
+
+        <div class="admin-panel">
+          <h4>🧬 Active Studs (${state.studs.length})</h4>
+          <div style="display:grid;gap:0.6rem;">
+            ${state.studs.map((s) => `
+              <div style="display:flex;align-items:center;gap:0.7rem;padding:0.55rem;background:#0d0807;border:1px solid var(--border-ember);border-radius:10px;">
+                <img src="${s.image}" style="width:54px;height:54px;object-fit:cover;border-radius:8px;" />
+                <div style="flex:1;min-width:0;">
+                  <strong>${s.name}</strong> <span style="color:var(--fire-gold);font-weight:700;">${fmtMoney(s.studFee)}</span>
+                  <div style="font-size:0.76rem;color:var(--text-muted);">${s.breed} • ${s.color} • Lock-In: ${fmtMoney(s.lockInFee)}</div>
+                </div>
+                <button type="button" class="btn btn-outline-fire btn-sm" onclick="startEditStud('${s.id}')">Edit</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="deleteAdminStud('${s.id}')">🗑</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- FEMALES CRUD -->
+      <div class="admin-charts-grid" style="align-items:start;margin-bottom:1.25rem;">
+        <form class="admin-panel" onsubmit="saveAdminFemale(event)">
+          <h4>${fem ? `✏️ Edit Female: ${fem.name}` : '➕ Add Foundation Female'}</h4>
+          <input type="hidden" id="fm-idx" value="${editFemIdx}" />
+          <div class="form-grid">
+            <div class="form-field"><label>Name</label><input id="fm-name" class="input-dark" required value="${fem ? fem.name : ''}" placeholder="e.g. Ember" /></div>
+            <div class="form-field"><label>Breed</label><input id="fm-breed" class="input-dark" required value="${fem ? fem.breed : ''}" placeholder="Micro Bully" /></div>
+            <div class="form-field"><label>Color</label><input id="fm-color" class="input-dark" value="${fem ? fem.color : ''}" /></div>
+            <div class="form-field"><label>Weight / Size</label><input id="fm-weight" class="input-dark" value="${fem ? fem.weight : ''}" /></div>
+            <div class="form-field full"><label>Litter / Pairing Status</label><input id="fm-status" class="input-dark" value="${fem ? fem.status : ''}" /></div>
+            <div class="form-field full"><label>Health Testing</label><input id="fm-test" class="input-dark" value="${fem ? fem.testing : ''}" /></div>
+            <div class="form-field full"><label>Notes / Bio</label><textarea id="fm-note" rows="2" class="textarea-dark">${fem ? fem.note : ''}</textarea></div>
+            <div class="form-field full">
+              <label>Upload Female Picture</label>
+              <input type="file" accept="image/*" class="input-dark" onchange="uploadSingleAdminImg(event, 'female')" />
+              ${editFemaleImg ? `<img src="${editFemaleImg}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;margin-top:0.4rem;border:1px solid var(--fire-orange);" />` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <button type="submit" class="btn btn-fire btn-sm">${fem ? 'Save Female' : 'Add Female'}</button>
+            ${fem ? `<button type="button" class="btn btn-ghost btn-sm" onclick="cancelEditProgram('female')">Cancel</button>` : ''}
+          </div>
+        </form>
+
+        <div class="admin-panel">
+          <h4>👑 Our Females (${state.females.length})</h4>
+          <div style="display:grid;gap:0.6rem;">
+            ${state.females.map((f, i) => `
+              <div style="display:flex;align-items:center;gap:0.7rem;padding:0.55rem;background:#0d0807;border:1px solid var(--border-ember);border-radius:10px;">
+                ${f.image ? `<img src="${f.image}" style="width:54px;height:54px;object-fit:cover;border-radius:8px;" />` : `<div style="width:54px;height:54px;border-radius:8px;background:#1d1310;display:flex;align-items:center;justify-content:center;font-size:0.7rem;color:var(--text-muted);">No Pic</div>`}
+                <div style="flex:1;min-width:0;">
+                  <strong>${f.name}</strong> <span style="font-size:0.78rem;color:var(--fire-amber);">${f.breed}</span>
+                  <div style="font-size:0.76rem;color:var(--text-muted);">${f.color} • ${f.weight}</div>
+                </div>
+                <button type="button" class="btn btn-outline-fire btn-sm" onclick="startEditFemale(${i})">Edit</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="deleteAdminFemale(${i})">🗑</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- PAST PRODUCTIONS CRUD -->
+      <div class="admin-charts-grid" style="align-items:start;">
+        <form class="admin-panel" onsubmit="saveAdminProduction(event)">
+          <h4>${prod ? `✏️ Edit Past Production: ${prod.name}` : '➕ Add Past Production'}</h4>
+          <input type="hidden" id="pr-idx" value="${editProdIdx}" />
+          <div class="form-grid">
+            <div class="form-field"><label>Dog Name</label><input id="pr-name" class="input-dark" required value="${prod ? prod.name : ''}" placeholder="e.g. Titan" /></div>
+            <div class="form-field"><label>Breed</label><input id="pr-breed" class="input-dark" required value="${prod ? prod.breed : ''}" /></div>
+            <div class="form-field"><label>Color</label><input id="pr-color" class="input-dark" value="${prod ? prod.color : ''}" /></div>
+            <div class="form-field"><label>Age / Update Label</label><input id="pr-age" class="input-dark" value="${prod ? prod.age : 'Adult Update'}" /></div>
+            <div class="form-field full"><label>Caption / Story</label><textarea id="pr-cap" rows="2" class="textarea-dark">${prod ? prod.caption : ''}</textarea></div>
+            <div class="form-field full">
+              <label>Upload Picture</label>
+              <input type="file" accept="image/*" class="input-dark" onchange="uploadSingleAdminImg(event, 'prod')" />
+              ${editProdImg ? `<img src="${editProdImg}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;margin-top:0.4rem;border:1px solid var(--fire-orange);" />` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:0.5rem;">
+            <button type="submit" class="btn btn-fire btn-sm">${prod ? 'Save Production' : 'Add Production'}</button>
+            ${prod ? `<button type="button" class="btn btn-ghost btn-sm" onclick="cancelEditProgram('prod')">Cancel</button>` : ''}
+          </div>
+        </form>
+
+        <div class="admin-panel">
+          <h4>📸 Past Productions (${state.productions.length})</h4>
+          <div style="display:grid;gap:0.6rem;">
+            ${state.productions.map((pr, i) => `
+              <div style="display:flex;align-items:center;gap:0.7rem;padding:0.55rem;background:#0d0807;border:1px solid var(--border-ember);border-radius:10px;">
+                <img src="${pr.image}" style="width:54px;height:54px;object-fit:cover;border-radius:8px;" />
+                <div style="flex:1;min-width:0;">
+                  <strong>${pr.name}</strong> <span style="font-size:0.78rem;color:var(--fire-amber);">${pr.breed}</span>
+                  <div style="font-size:0.76rem;color:var(--text-muted);">${pr.color} • ${pr.age}</div>
+                </div>
+                <button type="button" class="btn btn-outline-fire btn-sm" onclick="startEditProd(${i})">Edit</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="deleteAdminProd(${i})">🗑</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  window.uploadSingleAdminImg = function (e, target) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      if (target === 'stud') editStudImg = ev.target.result;
+      if (target === 'female') editFemaleImg = ev.target.result;
+      if (target === 'prod') editProdImg = ev.target.result;
+      renderAdminProgram(
+        document.getElementById('admin-body'),
+        document.getElementById('sd-id')?.value || null,
+        Number(document.getElementById('fm-idx')?.value ?? -1),
+        Number(document.getElementById('pr-idx')?.value ?? -1)
+      );
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window.startEditStud = function (id) {
+    const s = window.FIRE_STORE.getState().studs.find((x) => x.id === id);
+    editStudImg = s ? s.image : '';
+    renderAdminProgram(document.getElementById('admin-body'), id, -1, -1);
+  };
+  window.startEditFemale = function (idx) {
+    const f = window.FIRE_STORE.getState().females[idx];
+    editFemaleImg = f ? (f.image || '') : '';
+    renderAdminProgram(document.getElementById('admin-body'), null, idx, -1);
+  };
+  window.startEditProd = function (idx) {
+    const p = window.FIRE_STORE.getState().productions[idx];
+    editProdImg = p ? (p.image || '') : '';
+    renderAdminProgram(document.getElementById('admin-body'), null, -1, idx);
+  };
+  window.cancelEditProgram = function (kind) {
+    if (kind === 'stud') editStudImg = '';
+    if (kind === 'female') editFemaleImg = '';
+    if (kind === 'prod') editProdImg = '';
+    renderAdminProgram(document.getElementById('admin-body'));
+  };
+
+  window.saveAdminStudFull = function (e) {
+    e.preventDefault();
+    const existingId = document.getElementById('sd-id').value;
+    const name = document.getElementById('sd-name').value.trim();
+    const existing = existingId ? window.FIRE_STORE.getState().studs.find((s) => s.id === existingId) : null;
+    const id = existingId || name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(Math.random() * 999);
+    window.FIRE_STORE.saveStud({
+      id,
+      name,
+      subtitle: document.getElementById('sd-sub').value.trim() || 'Stud',
+      breed: document.getElementById('sd-breed').value.trim(),
+      color: document.getElementById('sd-color').value.trim(),
+      coat: document.getElementById('sd-coat').value.trim(),
+      dna: document.getElementById('sd-dna').value.trim(),
+      studFee: Number(document.getElementById('sd-fee').value),
+      lockInFee: Number(document.getElementById('sd-lock').value),
+      location: 'Winston-Salem, NC',
+      image: editStudImg || existing?.image || 'assets/images/tantrum.jpg',
+      bio: document.getElementById('sd-bio').value.trim(),
+      genetics: existing?.genetics || []
+    });
+    editStudImg = '';
+    renderAdminProgram(document.getElementById('admin-body'));
+  };
+
+  window.deleteAdminStud = function (id) {
+    if (!confirm('Remove this stud?')) return;
+    window.FIRE_STORE.deleteStud(id);
+    renderAdminProgram(document.getElementById('admin-body'));
+  };
+
+  window.saveAdminFemale = function (e) {
+    e.preventDefault();
+    const idx = Number(document.getElementById('fm-idx').value);
+    const existing = idx >= 0 ? window.FIRE_STORE.getState().females[idx] : null;
+    window.FIRE_STORE.saveFemale({
+      name: document.getElementById('fm-name').value.trim(),
+      breed: document.getElementById('fm-breed').value.trim(),
+      color: document.getElementById('fm-color').value.trim(),
+      weight: document.getElementById('fm-weight').value.trim(),
+      status: document.getElementById('fm-status').value.trim(),
+      testing: document.getElementById('fm-test').value.trim(),
+      note: document.getElementById('fm-note').value.trim(),
+      image: editFemaleImg || existing?.image || ''
+    }, idx);
+    editFemaleImg = '';
+    renderAdminProgram(document.getElementById('admin-body'));
+  };
+
+  window.deleteAdminFemale = function (idx) {
+    if (!confirm('Remove this female?')) return;
+    window.FIRE_STORE.deleteFemale(idx);
+    renderAdminProgram(document.getElementById('admin-body'));
+  };
+
+  window.saveAdminProduction = function (e) {
+    e.preventDefault();
+    const idx = Number(document.getElementById('pr-idx').value);
+    const existing = idx >= 0 ? window.FIRE_STORE.getState().productions[idx] : null;
+    window.FIRE_STORE.saveProduction({
+      name: document.getElementById('pr-name').value.trim(),
+      breed: document.getElementById('pr-breed').value.trim(),
+      color: document.getElementById('pr-color').value.trim(),
+      age: document.getElementById('pr-age').value.trim(),
+      caption: document.getElementById('pr-cap').value.trim(),
+      image: editProdImg || existing?.image || 'assets/images/doberman.jpg'
+    }, idx);
+    editProdImg = '';
+    renderAdminProgram(document.getElementById('admin-body'));
+  };
+
+  window.deleteAdminProd = function (idx) {
+    if (!confirm('Remove this past production?')) return;
+    window.FIRE_STORE.deleteProduction(idx);
+    renderAdminProgram(document.getElementById('admin-body'));
+  };
 
   window.saveKennelSettings = function (e) {
     e.preventDefault();

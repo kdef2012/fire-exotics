@@ -83,13 +83,14 @@
     document.getElementById('pred-custom-img-wrap').style.display = isCustom ? 'flex' : 'none';
 
     const state = STORE.getState();
-    const stud = state.studs[0];
+    const studId = document.getElementById('pred-stud')?.value;
+    const stud = state.studs.find((s) => s.id === studId) || state.studs[0];
     const dam = isCustom ? { name: 'Your Uploaded Dog', breed: 'Custom Pairing', color: document.getElementById('pred-custom-coat').value }
       : state.females[Number(damVal.replace('dam-', ''))] || state.females[0];
 
     const damThumb = isCustom
       ? (customDamImg || 'assets/images/luna.jpg')
-      : (dam.breed.includes('Poodle') ? 'assets/images/maple.png' : dam.breed.includes('Bully') ? 'assets/images/roux.jpg' : 'assets/images/chanel.jpg');
+      : (dam.image || (dam.breed.includes('Poodle') ? 'assets/images/maple.png' : dam.breed.includes('Bully') ? 'assets/images/roux.jpg' : 'assets/images/chanel.jpg'));
 
     document.getElementById('pred-visual-pair').innerHTML = `
       <div style="display:flex;align-items:center;gap:0.55rem;background:#0d0807;padding:0.55rem;border-radius:10px;border:1px solid var(--border-ember);flex:1;">

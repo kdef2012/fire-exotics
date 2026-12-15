@@ -102,6 +102,13 @@
       if (idx >= 0) state.studs[idx] = stud;
       else state.studs.push(stud);
       save(KEYS.studs, state.studs);
+      window.FIRE_SUPABASE?.upsertStud(stud);
+      notify();
+    },
+    deleteStud(id) {
+      state.studs = state.studs.filter((s) => s.id !== id);
+      save(KEYS.studs, state.studs);
+      window.FIRE_SUPABASE?.deleteStud(id);
       notify();
     },
 
